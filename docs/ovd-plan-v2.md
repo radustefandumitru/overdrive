@@ -14,20 +14,21 @@ Overdrive v1 is the **execution layer** for AI coding agents:
 - `ovd-workflow`, the project state management system, persists project state (`.overdrive/project.md`, `state.md`, `decisions.md`, etc.) so agents remember active work, decisions, and constraints.
 - Installer keeps sources pinned and updates safe.
 
-This is excellent at *doing* the work in front of the agent. What it doesn't do: **structure a project beyond the current request**. There's no milestone, no phase, no contract, no recursive closure, no handoff that survives a context clear with intent intact. Each session is mostly request-scoped; project memory exists but is unstructured prose.
+This is excellent at *doing* the work in front of the agent. What it doesn't do: **structure a project beyond the current request**. There's no phase, no contract, no recursive closure, no handoff that survives a context clear with intent intact. Each session is mostly request-scoped; project memory exists but is unstructured prose.
 
-The closest comparable pattern is a structured project/milestone/phase/task hierarchy. Overdrive already has skills and routing; v2 adds the durable project structure around them.
+Overdrive adds durable project structure around the existing skills and routing.
 
 ## What v2 adds (in one paragraph)
 
-Four user-facing commands, each a state machine with many internal states. A recursive tree at the project root (`OVERDRIVE.md`) where every leaf is a self-contained **contract**: scope, skills, success criteria, dependencies, verification method, optional sketches. Planning consults the skill-router once per leaf so execution never re-routes cold. Leaves never auto-complete; explicit user approval (or equivalent signal) closes a leaf. Closure walks recursively up the tree, asking the user at every level. Context persistence is invisible: a lightweight save before context clear; an orient-and-continue on resume. The user types four commands; the agent absorbs the complexity.
+Five user-facing commands, each a state machine with many internal states. A recursive tree at the project root (`OVERDRIVE.md`) where every step is a self-contained **contract**: scope, skills, success criteria, dependencies, verification method, optional sketches. Planning consults the skill-router once per step so execution never re-routes cold. Steps never auto-complete; explicit user approval (or equivalent signal) closes a step. Closure walks recursively up the tree, asking the user at every level. Context persistence is invisible: a lightweight save before context clear; an orient-and-continue on resume. The user types five commands; the agent absorbs the complexity.
 
-## The four commands
+## The five commands
 
 ```
 /ovd-workflow [init|map|preferences|requirements]
 /ovd-plan     [deliberate|research|create|edit|idea "text"]
-/ovd-go       [verify|<node-ref>|test <node-ref>|--small ["desc"]]
+/ovd-add      phase "Title" | step PHASE-ID "Title"
+/ovd-go       [step-id]
 /ovd-log      [handoff|capture "text"|concerns]
 ```
 
@@ -35,7 +36,7 @@ Default form of each command is the most-used path:
 
 - `/ovd-workflow` (bare) → tutorial + status + action-path next steps. On a fresh project, walks you through codebase mapping, preferences, and requirements with explicit approval at each step.
 - `/ovd-plan` (bare) → visual tree display + state + action-path next steps. Specific flags enter deliberation, research, structural edit, or idea analysis.
-- `/ovd-go` (bare) → orient + continue. Reads the active leaf and the most recent session/handoff file, presents an overview of where you were, lists the directions you can take, and waits for your reply.
+- `/ovd-go` (bare) → orient + continue. Reads the active step and the most recent session/handoff file, presents an overview of where you were, lists the directions you can take, and waits for your reply.
 - `/ovd-log` (bare) → lightweight save. Captures the active conversation, updates state and docs, writes a session file, walks the closure tree asking your approval at every level. `/ovd-log handoff` runs the full end-of-session pipeline with milestone-close detection.
 
 The full design lives in [`docs/superpowers/specs/2026-06-08-ovd-plan-pipeline-architecture-r3.md`](superpowers/specs/2026-06-08-ovd-plan-pipeline-architecture-r3.md).
@@ -58,8 +59,8 @@ project-root/
     ├── handoffs/YYYY-MM-DD-HH-MM.md
     ├── sessions/YYYY-MM-DD-HH-MM.md
     ├── sketches/                             # throwaway mockups
-    │   └── approved/                         # promoted, referenced by leaves
-    ├── reports/                              # milestone summaries
+    │   └── approved/                         # promoted, referenced by steps
+    ├── reports/                              # phase summaries
     └── plan.cache.json                       # internal (gitignored)
 ```
 
@@ -121,17 +122,17 @@ inserted_by: user
 #### II.2.b Data fetching layer []
 ```
 
-Tree depth is unbounded. IDs are position-derived using a hierarchical short notation: Roman → Arabic → lowercase letter → lowercase Roman → uppercase letter (`I` → `II.3` → `II.3.b` → `II.3.b.iv` → `II.3.b.iv.A`). Status markers in `[brackets]` after the title; `← ACTIVE` flags the current execution position. Structured fields live in a fenced `yaml ovd-plan` block per node, with deterministic field ordering for diff-friendly output.
+Tree depth is unbounded. IDs are position-derived using a hierarchical short notation: Roman → Arabic → lowercase letter → lowercase Roman → uppercase letter (`I` → `II.3` → `II.3.b` → `II.3.b.iv` → `II.3.b.iv.A`). Status markers in `[brackets]` after the title; `← ACTIVE` flags the current execution position. Structured fields live in a fenced `yaml ovd-plan` block per item, with deterministic field ordering for diff-friendly output.
 
-A note on naming: a **leaf** is the smallest meaningful modular unit of work in the current plan, the bottom-level implementable node. Overdrive avoids words like task, step, phase, or action because they imply a fixed hierarchy. The structure above a leaf is yours to shape: features, milestones, systems, pages, user flows, bugs, experiments. v2 is a flexible project state management system, not a rigid task manager.
+A **phase** groups related work. A **step** is an implementable piece. Existing nested plans still work. Use `/ovd-add phase "Launch"` or `/ovd-add step II "Check links"` to append work. CLI equivalents start with `ovd plan add` and preview unless you pass `--apply`. Stored keys such as `active_node`, `leaf_id` and `current_milestone` stay compatible.
 
 ## The new statuses
 
-Leaves move through six possible statuses:
+Steps move through six possible statuses:
 
 - **pending**: not yet started (rendered as `[]`).
 - **in-progress**: actively being worked on.
-- **awaiting-review**: implementation complete + auto-verify passed, but no user approval yet. The leaf is held here until you reply `approved` (or equivalent: `ship`, `done`, `next`) or describe changes to iterate.
+- **awaiting-review**: implementation complete + auto-verify passed, but no user approval yet. The step is held here until you reply `approved` (or equivalent: `ship`, `done`, `next`) or describe changes to iterate.
 - **done**: user has explicitly approved.
 - **blocked**: can't proceed (missing input, external dependency, planned approach fails).
 - **skipped**: user opted out.
@@ -140,24 +141,24 @@ The `awaiting-review` state is the operational heart of v2. Iteration is the def
 
 ## Closure is recursive
 
-When you approve a leaf, the system walks up the tree:
+When you approve a step, the system walks up the tree:
 
-1. Is the parent cluster fully done? If yes, ask: *"That closes II.2 (Stats widgets) — all three leaves marked done. Verify, close, or hold?"*
-2. If you close the cluster, check the grandparent (the milestone). Same prompt.
+1. Is the parent cluster fully done? If yes, ask: *"That closes II.2 (Stats widgets) — all three steps marked done. Verify, close, or hold?"*
+2. If you close the cluster, check the grandparent (the phase). Same prompt.
 3. Continue until a parent has open siblings, OR you reach the project root.
 
-Each level requires explicit approval. The same closure pattern applies to every level of the tree, not just milestones.
+Each level requires explicit approval. The same closure pattern applies to every level of the tree, not just phases.
 
 ## The skill-router becomes a planning-time consultant
 
-In v1, every non-trivial request consults `skill-router` cold: the 21KB `SKILL.md` is loaded and the agent uses it to pick the right skills per task. In v2, the consultation happens **once per leaf during planning**. The planner asks the router for the prior skill set, the agent confirms confidence (high/medium/low), and the result writes into the leaf's YAML annotation as a `skills:` list.
+In v1, every non-trivial request consults `skill-router` cold: the 21KB `SKILL.md` is loaded and the agent uses it to pick the right skills per task. In v2, the consultation happens **once per step during planning**. The planner asks the router for the prior skill set, the agent confirms confidence (high/medium/low), and the result writes into the step's YAML annotation as a `skills:` list.
 
 At execution time:
 - `confidence: high` → no router consultation. Agent loads the named skills and executes.
 - `confidence: medium` → router consultation only if the agent observes a need outside the prior. Additions logged as `skill-delta`.
 - `confidence: low` → full execution-time consultation.
 
-Net effect: dramatically fewer cold routing passes, no per-session catalog loading, and the planner gets better at picking skills over time (deltas feed `LEARNINGS EXTRACT` at milestone close).
+Net effect: dramatically fewer cold routing passes, no per-session catalog loading, and the planner gets better at picking skills over time (deltas feed `LEARNINGS EXTRACT` at phase close).
 
 The router's `SKILL.md` gets one new section documenting the planning-time / execution-time protocol. No existing rules touched; the router benchmark (269 checks, 100% expected-skill coverage) continues to pass.
 
@@ -199,7 +200,7 @@ Implementation is laid out in seven phases, documented in [`docs/superpowers/spe
 | 2 | `/ovd-workflow` full repurpose: tutorial, init, 5 parallel codebase mappers, preferences, requirements, drift detection, migration | ✓ done |
 | 3 | `/ovd-plan`: Socratic deliberation, blind-spot expansion, idea / edit / research, plan-quality check, RESOLVE SKILLS sub-step | ✓ done |
 | 4 | `/ovd-go`: orient default, awaiting-review state + iteration loop, recursive close, --small auto-detect, 2-attempt escalation | ✓ done |
-| 5 | `/ovd-log`: lightweight save default, handoff full pipeline, capture, concerns, milestone close + learnings + release prep | ✓ done |
+| 5 | `/ovd-log`: lightweight save default, handoff full pipeline, capture, concerns, phase close + learnings + release prep | ✓ done |
 | 6 | Intent detection layer: free-form messages route to the right pipeline; action-path prompts on ambiguity | ✓ done |
 | 7 | Polish: cross-pipeline smoke test, global instruction note, `overdrive verify --plan`, comprehensive test suite, README, install hygiene, legacy command repurposing | ✓ done |
 

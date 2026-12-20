@@ -82,12 +82,13 @@ console.log('ovd-plan workflow tests');
   check('STATES enum includes the five expected', STATES.includes('uninitialized') && STATES.includes('legacy') && STATES.includes('scaffolded') && STATES.includes('partial') && STATES.includes('initialized'));
 }
 
-// --- 1. Tutorial mentions all four commands ---
+// --- 1. Tutorial mentions all five commands ---
 {
   const text = TUTORIAL_LINES.join('\n');
   check('tutorial mentions /ovd-workflow', text.includes('/ovd-workflow'));
   check('tutorial mentions /ovd-plan', text.includes('/ovd-plan'));
   check('tutorial mentions /ovd-go', text.includes('/ovd-go'));
+  check('tutorial mentions /ovd-add', text.includes('/ovd-add'));
   check('tutorial mentions /ovd-log', text.includes('/ovd-log'));
   check('tutorial mentions OVERDRIVE.md', text.includes('OVERDRIVE.md'));
   check('tutorial mentions .overdrive/', text.includes('.overdrive/'));

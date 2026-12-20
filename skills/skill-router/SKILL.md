@@ -150,15 +150,15 @@ When invoked from `ovd-plan` during planning (the `RESOLVE SKILLS` sub-step of `
 ```
 
 Confidence semantics:
-- `high` — narrow scope + clear success criteria + well-understood domain + applicable codebase patterns. Execution uses this prior as canonical; do not reconsult the router for that leaf.
+- `high` — narrow scope + clear success criteria + well-understood domain + applicable codebase patterns. Execution uses this prior as canonical; do not reconsult the router for that step.
 - `medium` — moderate scope or one input is partial. Execution treats the prior as the starting set and may add 1-2 skills only on observed need; additions are captured as `skill-delta` to the session log under `.overdrive/sessions/`.
-- `low` — experimental, novel, or broad scope. Execution re-invokes the helper with current context and writes the result back to the leaf annotation as a delta.
+- `low` — experimental, novel, or broad scope. Execution re-invokes the helper with current context and writes the result back to the step annotation as a delta.
 
-When the active leaf in `OVERDRIVE.md` already has a pre-resolved `skills:` annotation with `confidence: high`, do NOT reconsult the router for that leaf — load the named skills and execute. Reconsult only if the agent observes a need outside the prior set during execution.
+When the active step in `OVERDRIVE.md` already has a pre-resolved `skills:` annotation with `confidence: high`, do NOT reconsult the router for that step — load the named skills and execute. Reconsult only if the agent observes a need outside the prior set during execution.
 
 When `confidence: medium`, treat the prior as the starting set and add 1-2 more skills only on observed need. Capture additions as `skill-delta` to the session log.
 
-When `confidence: low` or the annotation is missing, perform full routing per the rules above and capture the result back to the leaf annotation as a delta.
+When `confidence: low` or the annotation is missing, perform full routing per the rules above and capture the result back to the step annotation as a delta.
 
 ## Hard Avoids
 

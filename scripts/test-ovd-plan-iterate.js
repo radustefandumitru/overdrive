@@ -163,7 +163,7 @@ console.log('iterateOnLeaf');
   // re-execute plan with delta
   check('text: delta requested', /Delta requested: make the title smaller/.test(r.text));
   check('text: apply only the delta', /Apply ONLY this delta/.test(r.text));
-  check('text: re-execute plan embedded', /--- Re-execute plan ---/.test(r.text) && /LEAF EXECUTE — I\.1/.test(r.text));
+  check('text: re-execute plan embedded', /--- Re-execute plan ---/.test(r.text) && /STEP EXECUTE — I\.1/.test(r.text));
   check('session file written', typeof r.session_file === 'string' && fs.existsSync(path.join(projectDir, r.session_file)));
   cleanup(tmpRoot);
 }

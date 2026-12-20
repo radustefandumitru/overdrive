@@ -3,10 +3,10 @@ description: ovd-workflow — initialize the project (tutorial, codebase map, pr
 argument-hint: "[init|map|preferences|requirements|disable|enable] (optional)"
 ---
 
-Run:
+Run the following, replacing `[arguments]` with the supplied arguments ($ARGUMENTS) or omitting it when empty. Pass values as safely quoted arguments, never as shell code:
 
 ```bash
-overdrive workflow ${ARGUMENTS:-} --project-dir "$PWD"
+overdrive workflow [arguments] --project-dir "$PWD"
 ```
 
 Then act on the output. Bare `/ovd-workflow` shows tutorial + status + action-path next steps. `/ovd-workflow init` runs the initialization flow (codebase mapping, preferences, requirements) with explicit user approval at each step; on projects with the pre-r3 `.overdrive/` layout it detects and offers migration. `/ovd-workflow map` refreshes the codebase analysis. See r3 §4 for full semantics.

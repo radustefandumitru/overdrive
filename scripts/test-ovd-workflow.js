@@ -704,6 +704,25 @@ const runtimeAliasHelp = runCommand(path.join(runtimeHome, '.overdrive/bin/ovd')
 check('runtime ovd shim prints help', runtimeAliasHelp.stdout.includes('Overdrive') && runtimeAliasHelp.stdout.includes('Usage:'));
 
 const uninstallHome = fs.mkdtempSync(path.join(os.tmpdir(), 'ovd-uninstall-home-'));
+const shortDir = path.join(runtimeHome, '.claude/commands');
+const removeDir = path.join(uninstallHome, '.claude/commands');
+fs.mkdirSync(removeDir, { recursive: true });
+for (const name of ['ovd-go', 'ovd-add', 'ovd-plan', 'ovd-workflow', 'ovd-log']) {
+  const body = fs.readFileSync(path.join(shortDir, name + '.md'), 'utf8');
+  check(name + ' has standalone Claude instructions', body.startsWith('---') && body.includes('$HOME/.overdrive/bin/overdrive') && body.includes('$ARGUMENTS'));
+}
+fs.copyFileSync(path.join(shortDir, 'ovd-add.md'), path.join(removeDir, 'ovd-add.md'));
+fs.writeFileSync(path.join(removeDir, 'ovd-go.md'), 'personal');
+const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'ovd-short-'));
+const planFile = path.join(scratch, 'OVERDRIVE.md');
+fs.writeFileSync(planFile, '# Project\n\n## I. Build [done]\n\n### I.1. Build UI [done]\n');
+const cli = (...args) => runCommand(path.join(runtimeHome, '.overdrive/bin/ovd'), [...args, '--project-dir', scratch]).stdout;
+check('installed preview', cli('plan', 'add', 'phase', 'Launch').includes('Preview: phase II'));
+check('installed phase', cli('plan', 'add', 'phase', 'Launch', '--apply').includes('Added phase II'));
+check('installed step', cli('plan', 'add', 'step', 'II', 'Check links', '--apply').includes('Added step II.1'));
+check('go resolves new step', cli('go', 'II.1').includes('Check links'));
+check('previous work stays done', fs.readFileSync(planFile, 'utf8').includes('Build UI [done]'));
+fs.rmSync(scratch, { recursive: true, force: true });
 fs.mkdirSync(path.join(uninstallHome, '.overdrive/tools/graphify-venv'), { recursive: true });
 fs.mkdirSync(path.join(uninstallHome, '.overdrive/bin'), { recursive: true });
 fs.writeFileSync(path.join(uninstallHome, '.overdrive/bin/graphify'), '#!/usr/bin/env bash\nexec /tmp/.overdrive/tools/graphify-venv/bin/graphify "$@"\n');
@@ -717,6 +736,7 @@ runNode([
   '--yes'
 ], { HOME: uninstallHome, OVERDRIVE_KIT_DIR: path.resolve(__dirname, '..') });
 check('uninstall removes managed helper tools', !fs.existsSync(path.join(uninstallHome, '.overdrive/tools')));
+check('uninstall removes managed shortcut only', !fs.existsSync(path.join(removeDir, 'ovd-add.md')) && fs.readFileSync(path.join(removeDir, 'ovd-go.md'), 'utf8') === 'personal');
 check('uninstall removes managed helper shims', !fs.existsSync(path.join(uninstallHome, '.overdrive/bin/graphify')) && !fs.existsSync(path.join(uninstallHome, '.overdrive/bin/yt-dlp')));
 
 if (failures.length) {

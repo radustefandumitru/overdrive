@@ -205,7 +205,7 @@ check('nodeLabel shape', nodeLabel(tIIa) === 'II.2.a Widget layout [pending]');
   check('tie-broken render: Matched', /Matched II\.2\.a Widget layout \[pending\]\./.test(txt));
   check('tie-broken render: auto-selected trace', /auto-selected by: prefer-leaves → prefer-active-milestone → prefer-pending/.test(txt));
   check('tie-broken render: announce/continue (Q4.10)', /\(1\) continue/.test(txt));
-  check('tie-broken render: cancel/different option', /Pick a different node/.test(txt));
+  check('tie-broken render: cancel/different option', /Pick a different item/.test(txt));
   check('tie-broken render: Pattern 7 Other', /Other —/i.test(txt));
 }
 {
@@ -214,14 +214,14 @@ check('nodeLabel shape', nodeLabel(tIIa) === 'II.2.a Widget layout [pending]');
 }
 {
   const txt = renderNodeRefResolution(resolveNodeRef(AMB_TREE, 'widget layout'), 'widget layout');
-  check('ambiguous render: header', /Multiple nodes match "widget layout"/.test(txt));
+  check('ambiguous render: header', /Multiple items match "widget layout"/.test(txt));
   check('ambiguous render: numbered candidates', /\(1\) I\.1\.a/.test(txt) && /\(2\) I\.1\.b/.test(txt));
   check('ambiguous render: Other escape', /Other —/i.test(txt));
   check('ambiguous render: reply-with-number', /Reply with a number/.test(txt));
 }
 {
   const txt = renderNodeRefResolution(resolveNodeRef(TIE_TREE, 'zzz'), 'zzz');
-  check('none render: no-match guidance', /No node matches "zzz"/.test(txt) && /\/ovd-plan display/.test(txt));
+  check('none render: no-match guidance', /No item matches "zzz"/.test(txt) && /\/ovd-plan display/.test(txt));
 }
 
 // ---------------------------------------------------------------------------
@@ -286,7 +286,7 @@ console.log('Migration-compat seam (Pattern 5)');
   const r = runGoNodeRef(projectDir, 'widget');
   check('migration-shape → ok=true', r.ok === true);
   check('migration-shape → no tree → none', r.matchType === 'none');
-  check('migration-shape → no crash, guidance text', /No node matches/.test(r.text));
+  check('migration-shape → no crash, guidance text', /No item matches/.test(r.text));
   cleanup(tmpRoot);
 }
 

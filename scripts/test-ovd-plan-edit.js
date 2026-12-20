@@ -251,7 +251,7 @@ check('add_milestone valid', validateOperation({ kind: 'add_milestone', body: { 
 check('add_leaf no body.id', /body\.id/.test(validateOperation({ kind: 'add_leaf', body: { title: 'X', parent_milestone_id: 'I' } }, 0, tctx)));
 check('add_leaf no parent', /parent_milestone_id/.test(validateOperation({ kind: 'add_leaf', body: { id: 'X.1', title: 'X' } }, 0, tctx)));
 check('add_leaf unknown parent', /not found/.test(validateOperation({ kind: 'add_leaf', body: { id: 'Z.1', title: 'X', parent_milestone_id: 'Z' } }, 0, tctx)));
-check('add_leaf parent is leaf', /not a milestone/.test(validateOperation({ kind: 'add_leaf', body: { id: 'X.a', title: 'X', parent_milestone_id: 'I.1' } }, 0, tctx)));
+check('add_leaf parent is step', /not a phase/.test(validateOperation({ kind: 'add_leaf', body: { id: 'X.a', title: 'X', parent_milestone_id: 'I.1' } }, 0, tctx)));
 check('add_leaf valid', validateOperation({ kind: 'add_leaf', body: { id: 'I.3', title: 'New', parent_milestone_id: 'I' } }, 0, tctx) === null);
 
 // remove
@@ -308,20 +308,20 @@ console.log('Renderers');
 {
   const op = { kind: 'patch', target_id: 'I', body: { title: 'Rebranded' } };
   const line = renderOperationLine(op, tctx);
-  check('patch line includes "Patch milestone"', /Patch milestone I/.test(line));
+  check('patch line includes "Patch phase"', /Patch phase I/.test(line));
   check('patch line includes rename', /rename:/.test(line));
 }
 {
   const line = renderOperationLine({ kind: 'add_milestone', body: { id: 'III', title: 'Launch' } }, tctx);
-  check('add_milestone line', line === 'Add milestone III "Launch"');
+  check('add_milestone line', line === 'Add phase III "Launch"');
 }
 {
   const line = renderOperationLine({ kind: 'add_leaf', body: { id: 'I.3', title: 'Tests', parent_milestone_id: 'I' } }, tctx);
-  check('add_leaf line', line === 'Add leaf I.3 "Tests" (under milestone I)');
+  check('add_leaf line', line === 'Add step I.3 "Tests" (under phase I)');
 }
 {
   const line = renderOperationLine({ kind: 'remove', target_id: 'I.1' }, tctx);
-  check('remove leaf line', /Remove leaf I\.1 "Auth"/.test(line));
+  check('remove step line', /Remove step I\.1 "Auth"/.test(line));
 }
 {
   const line = renderOperationLine({ kind: 'reorder', body: { parent_id: 'I', ordered_ids: ['I.2', 'I.1'] } }, tctx);
@@ -629,8 +629,8 @@ console.log('Decisions log');
     rationale: 'restructure'
   }, { now: FIXED_NOW });
   const decisions = readDecisions(projectDir);
-  check('decisions has add_milestone row', decisions.includes('Added milestone "Launch"'));
-  check('decisions has remove row', decisions.includes('Removed node II.1'));
+  check('decisions has add_milestone row', decisions.includes('Added phase "Launch"'));
+  check('decisions has remove row', decisions.includes('Removed item II.1'));
   check('decisions has reorder row', decisions.includes('Reordered children → [I.2, I.1]'));
   check('decisions has shared rationale', (decisions.match(/restructure/g) || []).length === 3);
   cleanup(tmpRoot);
@@ -754,8 +754,8 @@ check('formatCommit without text', formatCommit({}) === '(no commit text)');
 // ---------------------------------------------------------------------------
 console.log('describeStructuralOpForDecisions');
 check('add_milestone description', describeStructuralOpForDecisions({ kind: 'add_milestone', body: { id: 'III', title: 'X' } }).node === 'III');
-check('add_leaf description', describeStructuralOpForDecisions({ kind: 'add_leaf', body: { id: 'I.3', title: 'X', parent_milestone_id: 'I' } }).decision.includes('under milestone I'));
-check('remove description', describeStructuralOpForDecisions({ kind: 'remove', target_id: 'I' }).decision.includes('Removed node I'));
+check('add_leaf description', describeStructuralOpForDecisions({ kind: 'add_leaf', body: { id: 'I.3', title: 'X', parent_milestone_id: 'I' } }).decision.includes('under phase I'));
+check('remove description', describeStructuralOpForDecisions({ kind: 'remove', target_id: 'I' }).decision.includes('Removed item I'));
 check('reorder description', describeStructuralOpForDecisions({ kind: 'reorder', body: { parent_id: 'I', ordered_ids: ['I.2', 'I.1'] } }).node === 'I');
 check('reorder top-level description', describeStructuralOpForDecisions({ kind: 'reorder', body: { ordered_ids: ['II', 'I'] } }).node === '(top-level)');
 check('patch returns null (non-structural)', describeStructuralOpForDecisions({ kind: 'patch', target_id: 'I' }) === null);
@@ -809,6 +809,44 @@ console.log('Locked-design pre-flight tripwires');
 // Summary
 // ---------------------------------------------------------------------------
 console.log(`\n${passed} checks passed.`);
+for (const seed of [seedProposedTree, seedCommittedTree]) {
+  const { projectDir, tmpRoot } = makeTempProject('append');
+  try {
+    seed(projectDir);
+    const add = (text, flags = {}) => ovdPlan.runPlan({ projectDir, subcommand: 'add', text, ...flags });
+    const before = readPlan(projectDir);
+    check('phase preview', add('phase Launch').id === 'III');
+    check('dry run beats apply', !add('step II Try it', { apply: true, dryRun: true }).applied);
+    check('unknown phase refused', !add('step IV Missing', { apply: true }).ok);
+    check('multiline title refused', !add('phase Launch\n## Extra', { apply: true }).ok);
+    check('preview and failures do not write', readPlan(projectDir) === before && !readDecisions(projectDir));
+    check('append a phase', add('phase Launch', { apply: true }).applied);
+    const result = add('step iii Check links', { apply: true });
+    check('append step under new phase', result.applied && result.id === 'III.1');
+    const tree = resolveTreeSource(openState(projectDir));
+    check('step persists under new phase', tree.milestones[2].children[0].title === 'Check links');
+    check('existing IDs retained', tree.milestones[1].children[1].id === 'II.2');
+    check('next step ID increments', add('step III Ship').id === 'III.2');
+    check('addition recorded', readDecisions(projectDir).includes('Added step "Check links"'));
+  } finally {
+    cleanup(tmpRoot);
+  }
+}
+
+{
+  const { projectDir, tmpRoot } = makeTempProject('closed');
+  try {
+    const before = FRONT + '# Project\n\n## I. Finished [done]\n\n### I.1 Done [done]\n';
+    writePlan(projectDir, before);
+    const opts = { projectDir, subcommand: 'add', apply: true, text: 'step I Unexpected' };
+    check('cannot silently reopen a closed phase', ovdPlan.runPlan(opts).reason === 'closed-phase');
+    ovdPlan.runPlan({ ...opts, text: 'phase More work' }, { OVERDRIVE_WORKFLOW: 'disabled' });
+    check('closed and disabled plans are untouched', readPlan(projectDir) === before);
+  } finally {
+    cleanup(tmpRoot);
+  }
+}
+
 if (failures.length > 0) {
   console.log(`${failures.length} failure(s):`);
   for (const f of failures) console.log(`  - ${f}`);

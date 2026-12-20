@@ -113,14 +113,15 @@ Explicit user-named skills win for that part of the task.
 
 ## Project State Management System
 
-Overdrive v2 introduces structure on top of the existing 160-skill catalog. It gives your agent one readable project plan plus four commands:
+Overdrive keeps your project plan in `OVERDRIVE.md`. A **phase** groups related work, like authentication. A **step** is a piece of work you can implement and check, like building the password reset screen.
 
 | Command | Purpose | Use when... |
 |---|---|---|
 | `/ovd-workflow` | Initialize or inspect project workflow state. | You are starting a project or want to understand current state. |
 | `/ovd-plan` | Build, display, research, edit, or quality-check the project plan. | You know the goal but need the work broken into executable contracts. |
-| `/ovd-go` | Orient and continue the active leaf of work. | You want the agent to pick up where it left off. |
-| `/ovd-log` | Save progress, capture concerns, create handoffs, and close approved work. | You are pausing, finishing a milestone, or handing off context. |
+| `/ovd-add` | Append a phase or step without restarting the plan. | You discovered more work. |
+| `/ovd-go` | Continue the active step or open one by ID. | You want to pick up where you left off. |
+| `/ovd-log` | Save progress, capture concerns, create handoffs, and close approved work. | You are pausing, finishing a phase, or handing off context. |
 
 Prefer another workflow in this repo? Run `ovd workflow disable` to pause Overdrive here without deleting state or uninstalling skills. Run `ovd workflow enable` to turn it back on. [Details](docs/ovd-workflow.md#disable-it).
 
@@ -133,7 +134,7 @@ skills/             specialist playbooks
 skill-router        chooses skill guidance at planning or execution time
 ```
 
-A leaf in `OVERDRIVE.md` is meant to be an executable contract: scope, skills, success criteria, dependencies, and verification. Leaves do not auto-complete. They move to `awaiting-review`, then close only after user approval or an equivalent clear signal.
+A step in `OVERDRIVE.md` is meant to be an executable contract: scope, skills, success criteria, dependencies, and verification. Steps do not auto-complete. They move to `awaiting-review`, then close only after user approval or an equivalent clear signal.
 
 A real plan tree is plain Markdown you can read, diff, and commit:
 
@@ -158,11 +159,19 @@ verify:
 ​```
 ```
 
-When you approve a leaf, closure walks **up** the tree: "That closes II.2. Verify, close, or hold?" Each level asks. Nothing is marked done behind your back, at any level. The skill-router runs once per leaf at planning time, so execution starts warm instead of re-routing cold.
+When you approve a step, closure walks **up** the tree: "That closes II.2. Verify, close, or hold?" Each level asks. Nothing is marked done behind your back, at any level. The skill-router runs once per step at planning time, so execution starts warm instead of re-routing cold.
 
-### Why "leaf"?
+### Extend an existing plan
 
-Overdrive says "leaf" instead of task, step, phase, or action on purpose. Those words imply a fixed planning model. In Overdrive the plan takes whatever shape the project needs: features, milestones, systems, pages, user flows, bugs, experiments. A leaf is simply the smallest implementable unit at the edge of that tree. "Implement auth" might contain leaves like "forgot password screen", "password storage", and "email confirmation", and the parent above them can be a feature, a phase, a milestone, or anything else. This keeps `ovd-plan` flexible for humans and agents instead of forcing every project into one rigid workflow.
+```text
+/ovd-add phase "Launch"
+/ovd-add step II "Check links"
+/ovd-go II.1
+```
+
+Use the phase ID shown in your plan and the step ID returned after you confirm. Adding work appends it without renumbering existing steps or switching your focus. In a terminal, preview with `ovd plan add step II "Check links"`, then repeat with `--apply` to save.
+
+The global Claude Code installer provides these short commands. Restart Claude Code after updating. The plugin alone uses prefixed names such as `/overdrive:ovd-go`.
 
 If you have a v1 `.overdrive/` layout, `/ovd-workflow` detects it and offers a one-time, opt-in migration that archives your originals first. The v2 design is documented in [docs/ovd-plan-v2.md](docs/ovd-plan-v2.md). `ovd-workflow`, the project state management system that anchors it, was designed by [Eugen Bulboaca](https://www.linkedin.com/in/eugenbulboaca/) ([GitHub](https://github.com/BulboacaEugen)).
 
@@ -463,7 +472,7 @@ Before applying the Overdrive-specific guidance below, check whether this projec
 ## ovd-plan
 
 - If `OVERDRIVE.md` exists in the project root, treat it as the primary project context and the current task source — read it before starting work, and check its `active_node` for the current focus.
-- Use `/ovd-workflow` to initialize, `/ovd-plan` to plan, `/ovd-go` to execute, and `/ovd-log` to save or hand off. See `OVERDRIVE.md` for full details.
+- Use `/ovd-workflow` to initialize, `/ovd-plan` to plan, `/ovd-add` to append a phase or step, `/ovd-go` to execute, and `/ovd-log` to save or hand off. See `OVERDRIVE.md` for full details.
 
 ## ovd-workflow
 
@@ -629,15 +638,15 @@ When invoked from `ovd-plan` during planning (the `RESOLVE SKILLS` sub-step of `
 ```
 
 Confidence semantics:
-- `high` — narrow scope + clear success criteria + well-understood domain + applicable codebase patterns. Execution uses this prior as canonical; do not reconsult the router for that leaf.
+- `high` — narrow scope + clear success criteria + well-understood domain + applicable codebase patterns. Execution uses this prior as canonical; do not reconsult the router for that step.
 - `medium` — moderate scope or one input is partial. Execution treats the prior as the starting set and may add 1-2 skills only on observed need; additions are captured as `skill-delta` to the session log under `.overdrive/sessions/`.
-- `low` — experimental, novel, or broad scope. Execution re-invokes the helper with current context and writes the result back to the leaf annotation as a delta.
+- `low` — experimental, novel, or broad scope. Execution re-invokes the helper with current context and writes the result back to the step annotation as a delta.
 
-When the active leaf in `OVERDRIVE.md` already has a pre-resolved `skills:` annotation with `confidence: high`, do NOT reconsult the router for that leaf — load the named skills and execute. Reconsult only if the agent observes a need outside the prior set during execution.
+When the active step in `OVERDRIVE.md` already has a pre-resolved `skills:` annotation with `confidence: high`, do NOT reconsult the router for that step — load the named skills and execute. Reconsult only if the agent observes a need outside the prior set during execution.
 
 When `confidence: medium`, treat the prior as the starting set and add 1-2 more skills only on observed need. Capture additions as `skill-delta` to the session log.
 
-When `confidence: low` or the annotation is missing, perform full routing per the rules above and capture the result back to the leaf annotation as a delta.
+When `confidence: low` or the annotation is missing, perform full routing per the rules above and capture the result back to the step annotation as a delta.
 
 ## Hard Avoids
 
@@ -659,7 +668,7 @@ The [docs/](docs/) folder holds the full documentation, indexed in [docs/README.
 - [docs/SKILLS_SUMMARY.md](docs/SKILLS_SUMMARY.md): every skill, where it comes from, and who made it.
 - [docs/VERIFIED_SOURCES.md](docs/VERIFIED_SOURCES.md): the pinned upstream sources used by default installs.
 - [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md): licenses and attribution for imported work.
-- [docs/ovd-plan-v2.md](docs/ovd-plan-v2.md): the v2 design, from the four commands to closure semantics.
+- [docs/ovd-plan-v2.md](docs/ovd-plan-v2.md): the v2 design, from the five commands to closure semantics.
 - [docs/ovd-workflow.md](docs/ovd-workflow.md): the project state management system on disk.
 - [docs/evaluation.md](docs/evaluation.md): what the router benchmark measures, and what it does not.
 - [docs/PUBLISHING.md](docs/PUBLISHING.md): how releases are verified and published.

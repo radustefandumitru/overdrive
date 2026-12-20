@@ -232,12 +232,12 @@ console.log('ovd-plan display tests');
 // --- 4. formatCounts() ---
 {
   const allZero = formatCounts({ total: 0, done: 0, pending: 0, inProgress: 0, awaitingReview: 0, blocked: 0, skipped: 0, mixed: 0 });
-  check('formatCounts(all-zero): includes "0 nodes"', allZero.includes('0 nodes'));
+  check('formatCounts(all-zero): includes "0 items"', allZero.includes('0 items'));
   check('formatCounts(all-zero): suppresses 0-count categories',
     !allZero.includes('0 done') && !allZero.includes('0 pending'));
 
   const mixed = formatCounts({ total: 7, done: 3, pending: 2, inProgress: 1, awaitingReview: 1, blocked: 0, skipped: 0, mixed: 0 });
-  check('formatCounts(mixed): "7 nodes"', mixed.includes('7 nodes'));
+  check('formatCounts(mixed): "7 items"', mixed.includes('7 items'));
   check('formatCounts(mixed): "3 done"', mixed.includes('3 done'));
   check('formatCounts(mixed): "1 in-progress"', mixed.includes('1 in-progress'));
   check('formatCounts(mixed): suppresses zero blocked', !mixed.includes('0 blocked'));
@@ -363,7 +363,7 @@ console.log('ovd-plan display tests');
   check('buildDisplay: text starts with project title "Test Project"', built.text.startsWith('Test Project'));
   check('buildDisplay: text contains separator line of ─',
     built.text.split('\n').some((l) => /^─+$/.test(l)));
-  check('buildDisplay: includes counts line', built.text.includes('nodes') && built.text.includes(' · '));
+  check('buildDisplay: includes counts line', built.text.includes('items') && built.text.includes(' · '));
   check('buildDisplay: includes "Active:" line', built.text.includes('Active:'));
   check('buildDisplay: includes "Next steps:"', built.text.includes('Next steps:'));
   check('buildDisplay: counts object present', built.counts && typeof built.counts.total === 'number');
@@ -527,7 +527,7 @@ inserted_by: agent
   const expected = [
     'Snapshot Project',
     '────────────────',
-    '5 nodes · 2 done · 1 in-progress · 1 awaiting-review · 1 pending',
+    '5 items · 2 done · 1 in-progress · 1 awaiting-review · 1 pending',
     '',
     '✓ I  Foundation',
     '  ✓ I.1  Scaffolding',

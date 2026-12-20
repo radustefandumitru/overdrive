@@ -359,8 +359,8 @@ proposed_tree:
   check('build: happy prompt references catalog', /catalog/i.test(r.prompt));
   check('build: happy text mentions Stage 5.5', /Stage 5\.5|RESOLVE SKILLS/.test(r.text));
   check('build: happy text shows leaf id', r.text.includes('I.1'));
-  check('build: happy text shows milestone id', r.text.includes('milestone I'));
-  check('build: happy text shows remaining count', /Leaves still pending skill resolution: 2/.test(r.text));
+  check('build: happy text shows phase id', r.text.includes('phase I'));
+  check('build: happy text shows remaining count', /Steps still pending skill resolution: 2/.test(r.text));
   check('build: happy text shows action paths', /Action paths:/.test(r.text) && /Resolve/.test(r.text) && /Skip-with-low-default/.test(r.text) && /Re-analyze/.test(r.text));
   check('build: happy codebase_patterns_summary=absent', r.leaf_context.codebase_patterns_summary === 'absent');
   cleanup(tmpRoot);
@@ -652,7 +652,7 @@ console.log('unknown skills → inbox');
   // Inbox check via re-parsing OVERDRIVE.md.
   const md = readPlan(projectDir);
   check('inbox: header present', md.includes(INBOX_HEADER_UNKNOWN));
-  check('inbox: leaf id present', md.includes('leaf I.1'));
+  check('inbox: step id present', md.includes('step I.1'));
   check('inbox: fake skill name present', md.includes('not-a-real-skill'));
   check('inbox: another fake name present', md.includes('another-fake'));
   check('inbox: timestamp present', md.includes(FIXED_NOW));

@@ -78,7 +78,7 @@ function listHandoffs(p) { const d = handoffsDir(p); return fs.existsSync(d) ? f
   check('STEPS has 11 entries', Array.isArray(STEPS) && STEPS.length === 11, String(STEPS && STEPS.length));
   check('step 1 summarise', /summari/i.test(STEPS[0]));
   check('step 6 recursive close', /recursive close/i.test(STEPS[5]));
-  check('step 7 milestone close', /milestone close/i.test(STEPS[6]));
+  check('step 7 phase close', /phase close/i.test(STEPS[6]));
   check('step 11 commit', /commit/i.test(STEPS[10]));
 })();
 

@@ -91,7 +91,7 @@ Before applying the Overdrive-specific guidance below, check whether this projec
 ## ovd-plan
 
 - If `OVERDRIVE.md` exists in the project root, treat it as the primary project context and the current task source — read it before starting work, and check its `active_node` for the current focus.
-- Use `/ovd-workflow` to initialize, `/ovd-plan` to plan, `/ovd-go` to execute, and `/ovd-log` to save or hand off. See `OVERDRIVE.md` for full details.
+- Use `/ovd-workflow` to initialize, `/ovd-plan` to plan, `/ovd-add` to append a phase or step, `/ovd-go` to execute, and `/ovd-log` to save or hand off. See `OVERDRIVE.md` for full details.
 
 ## ovd-workflow
 

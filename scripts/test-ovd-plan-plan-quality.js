@@ -719,7 +719,7 @@ console.log('applyPlanQualityTurn');
   check('apply happy: report has Coverage section', /## Coverage/.test(reportBody));
   check('apply happy: report has Non-functional section', /## Non-functional/.test(reportBody));
   check('apply happy: report has Out of scope section', /## Out of scope/.test(reportBody));
-  check('apply happy: report has Leaf completeness', /## Leaf completeness/.test(reportBody));
+  check('apply happy: report has Step completeness', /## Step completeness/.test(reportBody));
   check('apply happy: report has Goal-backward', /## Goal-backward/.test(reportBody));
   check('apply happy: report shows GAP for req 2', /\[GAP\].*\[2\]/.test(reportBody));
   check('apply happy: report shows pass for I', /\[pass\] I:/.test(reportBody));

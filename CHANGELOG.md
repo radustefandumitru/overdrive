@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.0.4 - 2026-12-20
+
+- The global Claude Code install now provides short workflow commands such as `/ovd-go`. The plugin-only commands retain Claude's namespace.
+- Added `/ovd-add` and `ovd plan add` to append phases or steps to existing plans. Additions preview first and preserve existing IDs and progress.
+- Renamed milestones and leaves to phases and steps in the user-facing workflow without changing the stored plan format.
+- Fixed direct step lookup with `ovd go STEP-ID`.
+
 ## v2.0.3 - 2026-11-19
 
 - Added `ovd workflow disable` and `ovd workflow enable` for a local, per-project opt-out. The switch preserves existing state and installed skills.

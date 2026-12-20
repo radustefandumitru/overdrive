@@ -310,6 +310,7 @@ check('renderAmbiguityPrompt is a function', typeof renderAmbiguityPrompt === 'f
 check('isExplicitCommand is a function', typeof isExplicitCommand === 'function');
 check('isExplicitCommand true for /ovd-plan idea "x"', isExplicitCommand('/ovd-plan idea "x"'));
 check('isExplicitCommand true for /ovd-go', isExplicitCommand('/ovd-go'));
+check('add is routable and bypasses reclassification', isKnownRoute('/ovd-add') && isExplicitCommand('/ovd-add step II Check links'));
 check('isExplicitCommand true for /ovd-log handoff', isExplicitCommand('/ovd-log handoff'));
 check('isExplicitCommand true for /ovd-workflow', isExplicitCommand('/ovd-workflow'));
 check('isExplicitCommand trims leading whitespace', isExplicitCommand('   /ovd-go  '));

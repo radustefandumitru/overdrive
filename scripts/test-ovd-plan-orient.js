@@ -259,11 +259,11 @@ console.log('buildOrientation');
   const parsed = parseOverdriveMd(FIXTURE_AWAITING);
   const o = buildOrientation(parsed, projectDir, {});
   check('text has Project line', /Project: Test Project/.test(o.text));
-  check('text has Milestone line', /Milestone: II Dashboard/.test(o.text));
-  check('text has Active leaf line', /Active leaf: II\.2\.a Widget layout design \[awaiting-review\]/.test(o.text));
+  check('text has Phase line', /Phase: II Dashboard/.test(o.text));
+  check('text has Active step line', /Active step: II\.2\.a Widget layout design \[awaiting-review\]/.test(o.text));
   check('text has last session summary', /Last session summary \(2026-06-19-s\.md\)/.test(o.text) && /Reduced font to 18px\./.test(o.text));
   check('awaitingReview count = 1', o.awaitingReview === 1);
-  check('text reports awaiting review', /Awaiting your review: 1 leaf\./.test(o.text));
+  check('text reports awaiting review', /Awaiting your review: 1 step\./.test(o.text));
   check('scopeFiles surfaced', o.scopeFiles.length === 2);
   check('text lists scope files', /src\/components\/Grid\.tsx/.test(o.text));
   check('existing file has no (not found)', /Grid\.tsx\n/.test(o.text) && !/Grid\.tsx \(not found\)/.test(o.text));
@@ -341,8 +341,8 @@ console.log('Dispatch via runGo');
   const r = ovdPlan.runGo({ projectDir }, process.env);
   check('bare runGo → orient', r.ok === true && r.mode === 'orient');
   check('bare runGo → pending-no-active kind', r.kind === 'pending-no-active');
-  const stub = ovdPlan.runGo({ subcommand: '__unimplemented__', text: 'II.2.a' }, process.env);
-  check('unrecognized subcommand → stub', stub.status === 'stub');
+  const match = ovdPlan.runGo({ projectDir, subcommand: 'I.1' }, process.env);
+  check('step ID opens the step', match.ok && match.text.includes('I.1'));
   cleanup(tmpRoot);
 }
 
