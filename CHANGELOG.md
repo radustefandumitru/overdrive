@@ -1,5 +1,23 @@
 # Changelog
 
+## v3.0.0 - 2026-12-28
+
+[Release notes and upgrade guide](docs/release-notes-v3.0.0.md) | [Testing methodology](docs/evaluation.md)
+
+- Added `--guide workflow` for just a one-line reminder about existing plans. Use `--guide full` to restore the guide.
+
+- Resume a step specified in the plan header when no heading marker exists. Show the newest session or handoff, preserve repeated saves within a minute, and make the private Git boundary explicit.
+- Keep the full library except Anthropic's brand-specific guidelines. The directory describes all 159 skills in 17 task groups. Choose collections, individual skills or the full set. Fresh installs start with essentials, no new hooks and no Git skill downloads.
+- Updates preserve each target's managed selection. Opt into new workflow hooks with `--hooks`.
+- Made routing optional in the operating guide, planner and resumed steps. Restored concrete guidance on assumptions, simplicity, surgical edits and verification. Added direct-work evaluation cases.
+- Hooks no longer create projects from prompts or shell calls. Approval checks reject negative or ambiguous replies; handoffs cannot silently finish unfinished steps.
+- Ignore private notes when initializing or migrating workflows. Handoff commits target only the shareable plan and report failures. Existing tracked notes need manual review.
+- Verify cross-volume backups before removing the original. Compare installed Git skills against unmodified upstream files in the source report.
+- Scoped removal to the selected project, host or skill. Back up modified or unverified managed skills on normal replacement/removal. Retired skills now require an explicit `prune --apply` after preview.
+- Added `uninstall --all-skills` to move the selected agents' managed skills to backups without removing integrations. Preview with `--dry-run`.
+- Simplified requested Liquid Glass work to one React option with a CSS fallback.
+- Removed duplicate namespaced Claude plugin commands. The Overdrive installer provides the short `/ovd-*` commands.
+
 ## v2.0.4 - 2026-12-20
 
 - The global Claude Code install now provides short workflow commands such as `/ovd-go`. The plugin-only commands retain Claude's namespace.

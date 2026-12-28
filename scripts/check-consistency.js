@@ -2,6 +2,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const yaml = require('js-yaml');
 
 const root = path.resolve(__dirname, '..');
 const failures = [];
@@ -47,16 +48,15 @@ function normalizeUrl(value) {
     .toLowerCase();
 }
 
-function getFrontmatter(body) {
-  const match = body.match(/^---\n([\s\S]*?)\n---/);
-  if (!match) return {};
-  return Object.fromEntries(
-    match[1]
-      .split(/\r?\n/)
-      .map((line) => line.match(/^([A-Za-z0-9_-]+):\s*(.*)$/))
-      .filter(Boolean)
-      .map((matchLine) => [matchLine[1], matchLine[2].replace(/^['"]|['"]$/g, '').trim()])
-  );
+function parseMetadata(file, text) {
+  try {
+    const parsed = yaml.load(text, { filename: file });
+    check(`${file} contains a YAML mapping`, !!parsed && typeof parsed === 'object' && !Array.isArray(parsed));
+    return parsed || {};
+  } catch (error) {
+    check(`${file} contains valid YAML`, false, error.message);
+    return {};
+  }
 }
 
 function collectManifestSkills(manifest) {
@@ -68,14 +68,6 @@ function collectManifestSkills(manifest) {
   return { local, source, official, all: [...local, ...source, ...official] };
 }
 
-function findManifestInclude(skillName) {
-  for (const sourceEntry of manifest.sources || []) {
-    for (const include of sourceEntry.includes || []) {
-      if (include.to === skillName) return { source: sourceEntry, include };
-    }
-  }
-  return null;
-}
 
 function parseBenchmark() {
   const benchmarkPath = 'evals/router-benchmark.json';
@@ -109,7 +101,7 @@ const retiredSlashStatus = ['as', 'status'].join('-');
 console.log('Overdrive consistency check');
 
 check('package is overdrive-cli', pkg.name === 'overdrive-cli', `found ${pkg.name}`);
-check('package version is 2.0.4', pkg.version === '2.0.4', `found ${pkg.version}`);
+check('package has matching release notes and history', exists(`docs/release-notes-v${pkg.version}.md`) && read('CHANGELOG.md').includes(`## v${pkg.version} - `), pkg.version);
 check('package license is Apache-2.0', pkg.license === 'Apache-2.0', `found ${pkg.license}`);
 check('package exposes overdrive bin', pkg.bin?.overdrive === 'bin/overdrive.js');
 check('package exposes ovd bin alias', pkg.bin?.ovd === 'bin/overdrive.js');
@@ -119,55 +111,22 @@ check('manifest schema version is 6', manifest.version === 6, `found ${manifest.
 check('manifest schema description mentions version 6', /version 6/i.test(manifest.schemaDescription || ''));
 check('manifest includes ovd-workflow metadata', manifest.ovdWorkflow?.projectStateDir === '.overdrive' && /OVERDRIVE_WORKFLOW/.test(manifest.ovdWorkflow?.disableEnv || ''));
 check('manifest no longer uses asWorkflow key', !Object.prototype.hasOwnProperty.call(manifest, 'asWorkflow'));
-check('manifest has 23 local skills', skills.local.length === 23, `found ${skills.local.length}`);
-check('manifest has 136 upstream GitHub skills', skills.source.length === 136, `found ${skills.source.length}`);
-check('manifest has 1 installer-backed skill', skills.official.length === 1, `found ${skills.official.length}`);
-check('manifest has 160 unique skills', uniqueSkills.size === 160, `found ${uniqueSkills.size}`);
-check('manifest skill names are unique', uniqueSkills.size === skills.all.length);
-check('manifest includes react-doctor', uniqueSkills.has('react-doctor'));
-check('manifest includes what-should-i-consider', uniqueSkills.has('what-should-i-consider'));
-check('manifest includes media-download', uniqueSkills.has('media-download'));
-check('manifest includes liquid-glass-web', uniqueSkills.has('liquid-glass-web'));
-check('manifest includes pretext', uniqueSkills.has('pretext'));
-check('manifest includes convert-to-markdown', uniqueSkills.has('convert-to-markdown'));
-check('manifest includes reddit-research', uniqueSkills.has('reddit-research'));
-check('manifest includes graphify', uniqueSkills.has('graphify'));
-check('manifest includes prompt-master', uniqueSkills.has('prompt-master'));
-check('manifest includes humanizer', uniqueSkills.has('humanizer'));
-check('manifest includes design-extract', uniqueSkills.has('design-extract'));
-check('manifest includes claude-video', uniqueSkills.has('claude-video'));
-check('manifest includes v2.0.2 local wrappers', ['brag-video', 'autoresearch-harness', 'clone-website-guide', 'fact-checker'].every((skill) => uniqueSkills.has(skill)));
-check('manifest includes Addy Osmani engineering skills', ['interview-me', 'doubt-driven-development', 'source-driven-development', 'api-and-interface-design', 'code-simplification', 'documentation-and-adrs', 'performance-optimization', 'test-driven-development', 'debugging-and-error-recovery'].every((skill) => uniqueSkills.has(skill)));
-check('manifest includes Matt Pocock grilling skills', uniqueSkills.has('grill-me') && uniqueSkills.has('grilling'));
-check('manifest includes new context-engineering skills', uniqueSkills.has('harness-engineering') && uniqueSkills.has('self-improvement-loops'));
-check('manifest includes official Anthropic additions', ['algorithmic-art', 'canvas-design', 'claude-api', 'skill-creator', 'web-artifacts-builder', 'webapp-testing', 'theme-factory'].every((skill) => uniqueSkills.has(skill)));
-check('manifest safety-transforms defuddle', (findManifestInclude('defuddle')?.include.transforms || []).includes('overdrive-defuddle-safe'));
-check('manifest safety-transforms artifacts-builder', (findManifestInclude('artifacts-builder')?.include.transforms || []).includes('overdrive-web-artifacts-safe'));
-check('manifest safety-transforms web-artifacts-builder', (findManifestInclude('web-artifacts-builder')?.include.transforms || []).includes('overdrive-web-artifacts-safe'));
-check('manifest includes layers-intro', uniqueSkills.has('layers-intro'));
-check('manifest includes layers-orient', uniqueSkills.has('layers-orient'));
-check('manifest includes layers-conceptual-model', uniqueSkills.has('layers-conceptual-model'));
-check('manifest excludes removed Obsidian skills', !uniqueSkills.has('obsidian-cli') && !uniqueSkills.has('obsidian-markdown') && !uniqueSkills.has('obsidian-bases'));
-check('manifest excludes upstream video-downloader', !uniqueSkills.has('video-downloader'));
+const essentials = ['skill-router', 'liquid-glass-web', 'security-review', 'pretext', 'convert-to-markdown'];
+const sameSet = (actual, expected) => actual.length === expected.length && expected.every(id => actual.includes(id));
+check('fresh install stays small', sameSet(manifest.defaultSkills, essentials));
+check('catalog includes 23 local, 135 Git and one official skill', skills.local.length === 23 && skills.source.length === 135 && skills.official.length === 1);
+check('only the official Playwright CLI installer is enabled', manifest.officialInstallers.length === 1 && manifest.officialInstallers[0].package === '@playwright/cli@0.1.13' && skills.official[0] === 'playwright-cli');
+check('manifest skill names are unique', uniqueSkills.size === 159 && !uniqueSkills.has('brand-guidelines'));
+check('smoke prompts cover essentials', essentials.every(id => manifest.smokeChecks.some(test => test.expected.includes(id))));
+check('bundled skill directories match the catalog', sameSet(fs.readdirSync(path.join(root, 'skills'), { withFileTypes: true }).filter(e => e.isDirectory()).map(e => e.name), skills.local));
 
+// Review URLs, commits, included paths and transforms before updating this snapshot.
+const reviewedSources = require('node:crypto').createHash('sha256').update(JSON.stringify(manifest.sources)).digest('hex');
+check('only reviewed source definitions', reviewedSources === '1bdc7883863458b27e761a29a3f65fcba944ee7d436d832fd8e737b991480b20');
 for (const sourceEntry of manifest.sources || []) {
   check(`source ${sourceEntry.id} has pinned 40-char ref`, /^[a-f0-9]{40}$/i.test(sourceEntry.ref || ''), sourceEntry.ref);
   check(`source ${sourceEntry.id} has trackingRef`, Boolean(sourceEntry.trackingRef));
   check(`source ${sourceEntry.id} includes at least one skill`, (sourceEntry.includes || []).length > 0);
-  for (const include of sourceEntry.includes || []) {
-    check(`source ${sourceEntry.id} include ${include.to} has from path`, Boolean(include.from));
-    check(`source ${sourceEntry.id} include ${include.to} has to name`, Boolean(include.to));
-    if (include.to === 'graphify') {
-      check('graphify source normalizes lowercase skill file', include.skillFile === 'skill.md');
-      check('graphify source has safe transform', Array.isArray(include.transforms) && include.transforms.includes('agentic-graphify-safe'));
-    }
-    if (include.to === 'claude-video') {
-      check('claude-video source has safe transform', Array.isArray(include.transforms) && include.transforms.includes('agentic-claude-video-safe'));
-    }
-    if (include.to === 'humanizer') {
-      check('humanizer source has ethics transform', Array.isArray(include.transforms) && include.transforms.includes('agentic-humanizer-ethics'));
-    }
-  }
 }
 
 for (const installer of manifest.officialInstallers || []) {
@@ -181,10 +140,13 @@ for (const skill of manifest.localSkills || []) {
   const metadataFile = path.join(skill.from, 'agents/openai.yaml');
   check(`local skill ${skill.to} has SKILL.md`, exists(skillFile), skillFile);
   check(`local skill ${skill.to} has agents/openai.yaml`, exists(metadataFile), metadataFile);
+  if (exists(metadataFile)) parseMetadata(metadataFile, read(metadataFile));
   if (exists(skillFile)) {
-    const frontmatter = getFrontmatter(read(skillFile));
+    const header = read(skillFile).match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
+    const frontmatter = parseMetadata(skillFile, header?.[1] || '');
     check(`local skill ${skill.to} frontmatter name matches manifest`, frontmatter.name === skill.to, `found ${frontmatter.name || '(missing)'}`);
-    check(`local skill ${skill.to} has description`, Boolean(frontmatter.description));
+    const description = frontmatter.description;
+    check(`local skill ${skill.to} has a 1-1024 character description`, typeof description === 'string' && description.trim().length > 0 && [...description].length <= 1024);
   }
 }
 
@@ -263,35 +225,33 @@ check('Claude plugin helper skill exists', exists('plugins/overdrive/skills/over
 check('Claude plugin wrapper stays thin', !exists('plugins/overdrive/skills/skill-router') && !exists('plugins/overdrive/skills/playwright-cli'));
 
 const readme = read('README.md');
-check('README states the 160-skill catalog count', /curated catalog of 160 of the top skills/i.test(readme));
+check('README states the manifest skill count', readme.includes(`${uniqueSkills.size} skills`));
 check('README links to router evaluation docs', /docs\/evaluation\.md/.test(readme));
 check('README links to v0.6 scorecard docs', /docs\/scorecard-v0\.6\.md/.test(readme));
 check('README explains ovd-workflow', /ovd-workflow/i.test(readme) && /\.overdrive/.test(readme));
-check('README positions Overdrive as a complete system', /complete,\s*plug-and-play system/i.test(readme) && /not just another skill pack/i.test(readme));
+check('README offers a preview before installing', readme.indexOf('npx -y overdrive-cli@latest --dry-run') >= 0 && readme.indexOf('npx -y overdrive-cli@latest --dry-run') < readme.indexOf('npx -y overdrive-cli@latest\n'));
+check('README includes the repository link for agent-assisted install', readme.includes('https://github.com/radustefandumitru/overdrive\n'));
 check('README includes Stefan origin/contact note', /own daily AI coding-agent setup/i.test(readme) && /@StefanDumitruX/.test(readme) && /buymeacoffee/.test(readme));
 check('README clarifies managed vs native/plugin layers', /managed skills/i.test(readme) && /native skills, third-party plugin skills, or MCP servers/i.test(readme));
 check('README documents Cursor reserved folder boundary', /~\/\.cursor\/skills-cursor/.test(readme) && /does not touch Cursor's reserved/i.test(readme));
 check('README states no telemetry', /no telemetry/i.test(readme));
-check('README agent review mentions the router benchmark', /benchmark.*routing quality/i.test(readme));
+check('README distinguishes catalog checks from live routing quality', /benchmark.*routing quality/i.test(readme));
 check('README documents skill subset install flags', /--skills/.test(readme) && /--skip-skills/.test(readme));
-check('README mentions Layers product-design skills', /layers-\*/i.test(readme) || /Layers product-design/i.test(readme));
+check('README states direct work is normal', readme.includes('zero required per prompt'));
 check('README mentions Liquid Glass Web', /liquid-glass-web/i.test(readme) || /Liquid Glass/i.test(readme));
 check('README explains knowledge vault', /knowledge vault/i.test(readme) && /knowledge-index\.json/.test(readme));
 check('README embeds repo-local Overdrive assets', /assets\/overdrive%20logo\.png/.test(readme) && /assets\/overdrive-flow-diagram@2x\.png/.test(readme) && /assets\/overdrive-system-diagram@2x\.png/.test(readme) && /assets\/overdrive-architecture-diagram@2x\.png/.test(readme));
 check('README documents canonical ovd aliases only', /ovd --help/.test(readme) && !readme.includes(`${retiredHyphenBrand} --help`));
 check('README exposes global guide and router in collapsible sections', /<summary>Installed global operating guide<\/summary>/.test(readme) && /<summary>Installed skill-router<\/summary>/.test(readme));
-check('README documents Claude plugin wrapper', /Claude Plugin Wrapper/.test(readme) && /\.claude-plugin\/marketplace\.json/.test(readme) && /does \*\*not\*\* bundle all 160 skills/.test(readme));
+check('README documents Claude plugin wrapper', /Claude Plugin Wrapper/.test(readme) && /\.claude-plugin\/marketplace\.json/.test(readme) && /does not bundle the catalog/.test(readme));
 check('README mentions MarkItDown token pipeline', /MarkItDown/i.test(readme) && /convert-to-markdown/.test(readme));
 check('README mentions route analysis', /analyze:routes/.test(readme) && /catalog-health/.test(readme));
 check('README links prompt caching doc', /docs\/prompt-caching\.md/.test(readme));
 check('README links context runtime matrix doc', /docs\/context-runtime-matrix\.md/.test(readme));
 check('README mentions pretext skill', /pretext/i.test(readme) && /@chenglou\/pretext/.test(readme));
-check('README mentions v0.11 optional tool setup', /--no-tool-install/.test(readme) && /graphifyy==0\.1\.14/.test(readme) && /non-privileged/i.test(readme));
-check('README mentions Graphify optional code intelligence', /Graphify/i.test(readme) && /graphifyy==0\.1\.14/.test(readme) && /managed user-space virtualenv/i.test(readme));
-check('README mentions v0.10 skills', /prompt-master/.test(readme) && /humanizer/.test(readme) && /design-extract/.test(readme) && /claude-video/.test(readme));
-check('README mentions v2.0.2 skills', /brag-video/.test(readme) && /autoresearch-harness/.test(readme) && /clone-website-guide/.test(readme) && /fact-checker/.test(readme) && /grill-me/.test(readme) && /interview-me/.test(readme));
+check('README separates optional plugin from install', readme.includes('samyin999/busy-clawd') && readme.includes('separate third-party plugin'));
 check('README documents usage command privacy', /overdrive usage/.test(readme) && /prints no prompt or message content/i.test(readme));
-check('README shows varied router examples', /security-review/.test(readme) && /react-doctor/.test(readme) && /jack-seo-launch-audit/.test(readme));
+check('README links the complete directory and explains selection', readme.includes('skills/skill-router/references/catalog.md') && readme.includes('--collections') && essentials.every(name => readme.includes('`' + name + '`')));
 check('README credits Layers source links', readme.includes('https://github.com/jamiemill/layers-skills') && readme.includes('https://layers.jamiemill.com'));
 check('README credits Liquid Glass provenance links', readme.includes('https://github.com/AndrewPrifer/liquid-dom') && readme.includes('https://kube.io/blog/liquid-glass-css-svg/') && readme.includes('https://github.com/naughtyduk/liquidGL'));
 check('README credits v0.6 motion provenance links', readme.includes('https://x.com/gabriell_lab/status/2060336070059864461') && readme.includes('https://x.com/baptistebriel/status/2060351541345681851') && readme.includes('https://x.com/mannupaaji/status/2060025609867387239'));
@@ -313,9 +273,8 @@ if (exists('docs/context-runtime-matrix.md')) {
 }
 
 const skillReadiness = read('docs/skill-readiness.md');
-check('skill readiness doc uses current manifest wording', /Unique skills in the current manifest: 160/.test(skillReadiness));
-check('skill readiness doc explains Graphify setup', /graphifyy/.test(skillReadiness) && /optional/i.test(skillReadiness));
-check('skill readiness doc explains v0.11 optional setup', /design-extract/.test(skillReadiness) && /claude-video/.test(skillReadiness) && /--no-tool-install/.test(skillReadiness) && /non-privileged/.test(skillReadiness));
+check('readiness doc counts current manifest', skillReadiness.includes('Unique skills in the current manifest: ' + uniqueSkills.size + '.'));
+check('readiness covers all active skills', skills.all.every(name => skillReadiness.includes('`' + name + '`')));
 check('scorecard doc exists', exists('docs/scorecard-v0.6.md'));
 check('scorecard results file exists', exists('evals/scorecard-results.json'));
 if (exists('evals/scorecard-results.json')) {
@@ -332,34 +291,14 @@ for (const skillName of skills.local) {
 const globalInstructionFiles = ['global-instructions/CLAUDE.md', 'global-instructions/AGENTS.md', 'global-instructions/GEMINI.md'];
 const globalGuide = read('global-instructions/AGENTS.md');
 check('installed global guides match across agents', globalInstructionFiles.every((file) => read(file) === globalGuide));
-const optOutGuide = globalGuide.split('\n').find((line) => line.startsWith('Before applying the Overdrive-specific guidance'));
-check('global guide and README explain the workflow opt-out', !!optOutGuide && optOutGuide.includes('"workflow_enabled": false') && readme.includes(optOutGuide));
+check('README reproduces the current guide', readme.includes(globalGuide.trim()));
 for (const file of globalInstructionFiles) {
   const text = read(file);
-  check(`${file} includes objectivity guidance`, text.includes('Default to objective, evidence-based reasoning'));
-  check(`${file} includes anti-sycophancy guidance`, text.includes('sycophancy / Dunning-Kruger feedback loop'));
-  check(`${file} includes weak-premise challenge guidance`, text.includes('consequential, ambiguous, or irreversible decision'));
-  check(`${file} includes stronger option guidance`, text.includes('When the user\'s preferred idea competes with a stronger one'));
-  check(`${file} includes research-before-guessing guidance`, text.includes('start with current research using web search, Context7, or official docs'));
-  check(`${file} includes concise output guidance`, text.includes('Skip unnecessary preamble'));
-  check(`${file} includes pressure-test guidance`, text.includes('attack the plan first'));
-  check(`${file} includes natural status trigger`, text.includes('When the user asks "show status"'));
-  check(`${file} includes natural usage trigger`, text.includes('When the user asks "show usage"') && text.includes('should not print prompts or message content'));
-  check(`${file} includes decision contradiction guidance`, text.includes('contradicts a recorded decision or constraint'));
-  check(`${file} includes loop frustration stop guidance`, text.includes('oscillating fix loop'));
-  check(`${file} includes native orchestration guidance`, text.includes('runtime\'s native orchestration'));
-  check(`${file} includes model/planning knob honesty`, text.includes('does not auto-switch models across providers'));
-  check(`${file} includes native plan mode vs clarify guidance`, text.includes('`clarify-and-plan` adds requirement and ambiguity clarification'));
-	  check(`${file} includes prompt-cache stability guidance`, text.includes('Prefer stable, front-loaded context'));
-	  check(`${file} includes native context commands guidance`, text.includes('Claude Code `/memory` and `/compact`') && text.includes('Gemini CLI `/memory`, `/compress`, `/stats`, `/skills`, and `/mcp`'));
-	  check(`${file} keeps Claude-only context levers platform-specific`, text.includes('ENABLE_TOOL_SEARCH=false') && text.includes('disable-model-invocation') && text.includes('should not be presented as universal behavior'));
-	  check(`${file} includes Graphify graph preference guidance`, text.includes('if a Graphify graph already exists in the project'));
-  check(`${file} includes lean context guidance`, text.includes('Keep context lean'));
-  check(`${file} includes vague request sharpening guidance`, text.includes('sharpen the goal'));
-  check(`${file} includes escalating context budget bands`, text.includes('~60%+ (caution)') && text.includes('~75%+ (warning)') && text.includes('~85-90%+ (red zone)'));
-  check(`${file} includes per-band re-prompt guidance`, text.includes('crosses each new band'));
-  check(`${file} includes preferences tracker guidance`, text.includes('preferences.md'));
-  check(`${file} credits Boris/Anatoli prompt-line principles`, text.includes('Boris Cherny') && text.includes('@AnatoliKopadze'));
+  check(file + ' fits within 2 KiB', Buffer.byteLength(text) <= 2048);
+  check(file + ' permits direct work', text.includes('No skill is required') && !/default lightweight preflight|on every prompt/i.test(text));
+  check(file + ' respects both opt outs', text.includes('OVERDRIVE_WORKFLOW=disabled') && text.includes('"workflow_enabled": false'));
+  check(file + ' protects project context', text.includes('OVERDRIVE.md') && text.includes('secrets') && text.includes('read-only'));
+  check(file + ' has managed delimiters', text.startsWith('<!-- overdrive:global-guidelines:start -->') && text.trimEnd().endsWith('<!-- overdrive:global-guidelines:end -->'));
 }
 
 const verifiedSources = read('docs/VERIFIED_SOURCES.md').replace(/\.git\b/gi, '').toLowerCase();
@@ -466,33 +405,31 @@ for (const link of [
   check(`THIRD_PARTY_NOTICES includes attribution link ${link}`, thirdPartyRaw.includes(link));
 }
 
-const fluidAnimations = read('skills/fluid-animations/SKILL.md');
-const emilAnimation = read('skills/emil-animation-polish/SKILL.md');
 const liquidGlass = read('skills/liquid-glass-web/SKILL.md');
-const liquidGlassTiers = read('skills/liquid-glass-web/references/liquid-glass-tiers.md');
-check('fluid-animations credits proximity hover links', fluidAnimations.includes('https://x.com/gabriell_lab/status/2060336070059864461') && fluidAnimations.includes('https://x.com/baptistebriel/status/2060351541345681851'));
-check('emil-animation-polish credits v0.6 motion links', emilAnimation.includes('https://x.com/gabriell_lab/status/2060336070059864461') && emilAnimation.includes('https://x.com/mannupaaji/status/2060025609867387239') && emilAnimation.includes('https://developer.chrome.com/blog/css-scroll-state-queries'));
-check('liquid-glass-web credits Liquid Glass provenance links', liquidGlass.includes('https://github.com/AndrewPrifer/liquid-dom') && liquidGlass.includes('https://kube.io/blog/liquid-glass-css-svg/') && liquidGlass.includes('https://github.com/naughtyduk/liquidGL'));
-check('liquid-glass tier reference warns about unlicensed liquid-dom', liquidGlassTiers.includes('inspiration only because it is unlicensed'));
+const glassDocs = 'https://liquidglass.onemorethink.dev/docs';
+check('glass skill and README link the preferred component docs', liquidGlass.includes(glassDocs) && readme.includes(glassDocs));
+check('glass skill links the component license', liquidGlass.includes('https://github.com/bilalgursen/liquid-glass/blob/main/LICENSE'));
+check('glass skill retains a standalone CSS fallback', liquidGlass.includes('references/css-fallback.md') && exists('skills/liquid-glass-web/references/css-fallback.md'));
 
 const routerSkill = read('skills/skill-router/SKILL.md');
 const routerCatalog = read('skills/skill-router/references/catalog.md');
 check('skill-router links routing trace examples', /routing-trace-examples\.md/.test(routerSkill));
-check('skill-router allows flexible skill sequences', /no hard cap/i.test(routerSkill) || /as many skills/i.test(routerSkill));
-check('skill-router documents deterministic sequence order', /stable, deterministic ordering/.test(routerSkill));
-check('skill-router mentions ovd-workflow route trace helper', /routes\.jsonl/.test(routerSkill));
-check('skill-router documents Layers routing', /layers-intro/.test(routerSkill) && /layers-conceptual-model/.test(routerSkill));
-check('skill-router documents Liquid Glass routing', /liquid-glass-web/.test(routerSkill) && /Tier 1/.test(routerSkill));
-check('skill-router documents pretext routing', /pretext/.test(routerSkill) && /text measurement\/layout performance/.test(routerSkill));
-check('skill-router documents convert-to-markdown routing', /convert-to-markdown/.test(routerSkill));
-check('skill-router documents reddit-research routing', /reddit-research/.test(routerSkill));
-check('skill-router documents graphify routing', /graphify/.test(routerSkill) && /ovd-workflow knowledge vault/.test(routerSkill));
-check('skill-router documents v0.10 routing', /prompt-master/.test(routerSkill) && /humanizer/.test(routerSkill) && /design-extract/.test(routerSkill) && /claude-video/.test(routerSkill));
-check('skill-router documents v2.0.2 routing', /grill-me/.test(routerSkill) && /interview-me/.test(routerSkill) && /clone-website-guide/.test(routerSkill) && /brag-video/.test(routerSkill) && /autoresearch-harness/.test(routerSkill) && /fact-checker/.test(routerSkill));
+check('router is optional and compact', Buffer.byteLength(routerSkill) <= 4096 && routerSkill.includes('Zero skills is normal') && routerSkill.includes('continue directly') && !routerSkill.includes('default lightweight preflight'));
+const entries = require('../lib/ovd-plan/skill-router').loadCatalogEntries(root);
+const groups = [...new Set(entries.map(row => row.group))];
+check('one directory entry per manifest skill', sameSet(entries.map(row => row.name), skills.all));
+check('every skill has a short job description', entries.every(row => row.description.length > 0 && row.description.length <= 130));
+check('router links every collection', groups.length === 17 && groups.every(group => group && routerSkill.includes('references/catalog.md#' + group + ')')));
+check('essentials is exactly the fresh install selection', sameSet(entries.filter(row => row.group === 'essentials').map(row => row.name), manifest.defaultSkills));
+check('catalog does not reinstate mandatory routing', !/default lightweight preflight/i.test(routerCatalog));
+check('official capability guide included', exists('docs/official-capabilities.md') && readme.includes('docs/official-capabilities.md'));
+check('all catalog IDs documented on demand', [...uniqueSkills].every(id => routerCatalog.includes('`' + id + '`')));
+check('skill-router documents Liquid Glass UI and CSS fallback', /liquid-glass-web.*Liquid Glass UI.*CSS/.test(routerSkill));
+check('README reproduces the current router', readme.includes(routerSkill.trim()));
 for (const skillName of skills.local) {
   check(`router catalog lists local skill ${skillName}`, routerCatalog.includes(`\`${skillName}\``));
 }
-for (const skillName of ['layers-intro', 'layers-orient', 'layers-conceptual-model', 'layers-interaction-flow', 'liquid-glass-web', 'graphify', 'prompt-master', 'humanizer', 'design-extract', 'claude-video']) {
+for (const skillName of skills.source) {
   check(`router catalog lists routed skill ${skillName}`, routerCatalog.includes(`\`${skillName}\``));
 }
 
@@ -517,7 +454,7 @@ check('installer uses tokenized workflow hook command matching', /function shell
 check('workflow migration command is absent', !/overdrive migrate/.test(installer) && !/migrateCurrentProjectWorkflow/.test(installer));
 check('installer Design Extract transform prefers system Chrome and public URLs', /--system-chrome/.test(installer) && /Only extract public pages/.test(installer));
 check('installer Design Extract browser setup does not install MCP or browser state', /never installs extensions, MCP servers, cookies, authenticated sessions, or global CLIs/.test(installer));
-check('installer Claude Video transform preserves preflight and key safety', /Overdrive normally attempts setup during install/.test(installer) && /do not ask the user to paste a key into chat/.test(installer));
+check('installer Claude Video transform preserves preflight and key safety', /Helper setup requires --install-tools/.test(installer) && /do not ask the user to paste a key into chat/.test(installer));
 check('installer optional setup is fail-open', /status: 'fallback'/.test(installer) && /never hard-fails the main install/.test(installer) && /Optional tool setup fallbacks/.test(installer));
 check('installer optional setup avoids sudo execution', !/ops\.run\([^)]*sudo/.test(installer) && !/runCommand\([^)]*sudo/.test(installer));
 const workflowTests = read('scripts/test-ovd-workflow.js');
@@ -525,7 +462,8 @@ check('installer tests cover optional setup', /fakeToolOps/.test(workflowTests) 
 check('behavioral tests cover exact SKILL.md casing', /exact SKILL\.md directory entry/.test(workflowTests) && /readdirSync/.test(workflowTests));
 check('behavioral tests cover hook idempotency and canonical commands', /seedDuplicateWorkflowHooks/.test(workflowTests) && /exactly one managed workflow hook group/.test(workflowTests) && /canonical Overdrive hook commands/.test(workflowTests));
 check('behavioral tests cover claude-video nested payload stripping', /claude-video transform strips nested command\/plugin payloads/.test(workflowTests));
-check('behavioral tests cover uninstall helper cleanup', /uninstall removes managed helper tools/.test(workflowTests));
+check('behavioral tests cover uninstall helper cleanup', /uninstall preserves unmarked helper tools/.test(workflowTests));
+check('installer safety tests included', exists('scripts/test-installer-safety.js') && pkg.scripts.test.includes('test:installer'));
 check('source fidelity report generator exists', exists('scripts/source-fidelity-report.js') && /source:fidelity/.test(read('package.json')));
 
 const ovdWorkflow = read('lib/ovd-workflow.js');

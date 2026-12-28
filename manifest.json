@@ -2,7 +2,7 @@
   "version": 6,
   "name": "overdrive",
   "description": "Safe interactive skill installer, router, and workflow runtime for Claude Code, Codex, .agents, Gemini CLI, Antigravity, Cursor, and local projects.",
-  "schemaDescription": "Schema version 6 keeps verified pinned source refs/packages by default, adds official OpenAI and Vercel Labs skills sources, optional tracking refs/packages for --allow-upstream-drift, local public-safe skills, official installer metadata, root policies, exclusions, router smoke checks, and ovd-workflow runtime, preferences, and knowledge-vault metadata.",
+  "schemaDescription": "Schema version 6: pinned Git sources, opt-in tracking refs, local skills, installer metadata, root policies, exclusions, smoke checks and workflow runtime paths.",
   "ovdWorkflow": {
     "version": 1,
     "projectStateDir": ".overdrive",
@@ -607,10 +607,6 @@
       "trackingRef": "main",
       "includes": [
         {
-          "from": "skills/brand-guidelines",
-          "to": "brand-guidelines"
-        },
-        {
           "from": "skills/doc-coauthoring",
           "to": "doc-coauthoring"
         },
@@ -632,7 +628,10 @@
         },
         {
           "from": "skills/claude-api",
-          "to": "claude-api"
+          "to": "claude-api",
+          "transforms": [
+            "overdrive-claude-api-description"
+          ]
         },
         {
           "from": "skills/skill-creator",
@@ -829,6 +828,54 @@
   ],
   "smokeChecks": [
     {
+      "prompt": "Help me choose between two installed specialists",
+      "expected": [
+        "skill-router"
+      ]
+    },
+    {
+      "prompt": "Review this diff for security risks without a native review",
+      "expected": [
+        "security-review"
+      ]
+    },
+    {
+      "prompt": "Create a Liquid Glass panel with CSS fallback",
+      "expected": [
+        "liquid-glass-web"
+      ]
+    },
+    {
+      "prompt": "Measure line wraps with Pretext",
+      "expected": [
+        "pretext"
+      ]
+    },
+    {
+      "prompt": "Convert an office document to Markdown",
+      "expected": [
+        "convert-to-markdown"
+      ]
+    },
+    {
+      "prompt": "Build a Chrome extension",
+      "expected": [
+        "chrome-extensions"
+      ]
+    },
+    {
+      "prompt": "Build an MCP server",
+      "expected": [
+        "mcp-builder"
+      ]
+    },
+    {
+      "prompt": "Test a local web app with Playwright",
+      "expected": [
+        "webapp-testing"
+      ]
+    },
+    {
       "prompt": "Build a premium landing page",
       "expected": [
         "design-taste-frontend",
@@ -906,12 +953,6 @@
       "expected": [
         "connect-apps",
         "approval"
-      ]
-    },
-    {
-      "prompt": "Apply Anthropic brand guidelines to this artifact",
-      "expected": [
-        "brand-guidelines"
       ]
     },
     {
@@ -1358,5 +1399,12 @@
       ],
       "notes": "Runs the official Playwright CLI skill installer in a temporary workspace and copies the generated playwright-cli skill into each configured root."
     }
+  ],
+  "defaultSkills": [
+    "skill-router",
+    "security-review",
+    "liquid-glass-web",
+    "pretext",
+    "convert-to-markdown"
   ]
 }

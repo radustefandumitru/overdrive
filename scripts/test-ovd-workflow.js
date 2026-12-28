@@ -181,7 +181,7 @@ const noToolResult = runNode([
   '--scope', 'local',
   '--install-local',
   '--project-dir', noToolProject,
-  '--skills', 'graphify,design-extract,claude-video,media-download',
+  '--skills', 'chrome-extensions,mcp-builder,webapp-testing',
   '--no-tool-install',
   '--dry-run',
   '--yes'
@@ -472,6 +472,90 @@ const treeSnapshot = (dir) => Object.fromEntries(fs.readdirSync(dir).sort().map(
   const file = path.join(dir, name);
   return [name, fs.statSync(file).isDirectory() ? treeSnapshot(file) : fs.readFileSync(file, 'utf8')];
 }));
+
+function runHook(cwd, event, input = {}, target = 'claude') {
+  return workflow.hook({ event, target, stdin: JSON.stringify({ cwd, ...input }), env: optOutEnv });
+}
+
+const edit = { tool_name: 'Edit', tool_input: { file_path: 'index.js' }, tool_response: { success: true } };
+const quietEvents = [
+  ['prompt-submit', { prompt: 'Review and audit this entire project without changing any files.' }],
+  ['prompt-submit', { prompt: 'Build and test a reasonably complex new feature in this project.' }],
+  ['post-tool-use', { tool_name: 'Bash', tool_input: { command: 'ls' } }],
+  ['post-tool-use', { ...edit, tool_name: 'Shell', tool_input: { command: 'npm run test', path: 'index.js' } }],
+  ['post-tool-use', { ...edit, tool_name: 'Read' }],
+  ['post-tool-use', { ...edit, tool_name: 'PreviewEdit' }],
+  ['post-tool-use', { ...edit, tool_response: { success: false } }],
+  ['post-tool-use', { ...edit, tool_response: { is_error: true } }],
+  ['post-tool-use', { ...edit, tool_response: { exit_code: 1 } }],
+  ['post-tool-use', { ...edit, error: 'edit failed' }],
+  ['session-end', {}]
+];
+function checkQuietHooks(dir, label, events) {
+  const before = JSON.stringify(treeSnapshot(dir));
+  for (const [event, input] of events) {
+    const result = runHook(dir, event, input);
+    check(`${label}: quiet ${event} ${input.tool_name || input.prompt || ''}`, result.output === '{}' && !result.suppressedError);
+  }
+  check(`${label}: hooks leave all project files unchanged`, JSON.stringify(treeSnapshot(dir)) === before);
+}
+
+const freshProject = tempProject('ovd-no-auto-init');
+const v2Project = tempProject('ovd-plan-hooks');
+const v1Project = tempProject('ovd-legacy-hooks');
+try {
+  checkQuietHooks(freshProject, 'fresh', [['session-start', {}], ...quietEvents, ['post-tool-use', edit]]);
+  check('fresh statusline stays off', runHook(freshProject, 'statusline').text === 'OVD: off');
+
+  runNode(['bin/overdrive.js', 'workflow', 'init', '--project-dir', v2Project, '--json'], optOutEnv);
+  check('explicit workflow init creates v2 without a legacy index', fs.existsSync(path.join(v2Project, '.overdrive/sessions')) &&
+    !fs.existsSync(path.join(v2Project, '.overdrive/file-index.json')));
+  const v2Before = JSON.stringify(treeSnapshot(v2Project));
+  check('v2 session does not advertise v1 state', !runHook(v2Project, 'session-start').output.includes('state.md'));
+  check('v2 statusline does not run v1 diagnostics', runHook(v2Project, 'statusline').text === 'OVD: plan');
+  checkQuietHooks(v2Project, 'v2', [...quietEvents, ['post-tool-use', edit]]);
+  check('v2 session and tools do not change the scaffold', JSON.stringify(treeSnapshot(v2Project)) === v2Before);
+
+  runNode(['bin/overdrive.js', 'resync', '--apply', '--project-dir', v1Project], optOutEnv);
+  const indexPath = path.join(v1Project, '.overdrive/file-index.json');
+  const index = () => JSON.parse(fs.readFileSync(indexPath, 'utf8')).files.find((entry) => entry.path === 'index.js');
+  const oldHash = index().sha256;
+  const v1Before = JSON.stringify(treeSnapshot(v1Project));
+  for (const target of ['claude', 'codex']) {
+    const start = JSON.parse(runHook(v1Project, 'session-start', {}, target).output).hookSpecificOutput;
+    check(`${target} gets a v1 session notice`, start?.hookEventName === 'SessionStart' && /ovd-workflow is active/.test(start.additionalContext));
+  }
+  check('v1 statusline still reports health', /clean/.test(runHook(v1Project, 'statusline').text));
+  check('v1 session and statusline are read-only', JSON.stringify(treeSnapshot(v1Project)) === v1Before);
+  fs.writeFileSync(path.join(v1Project, 'index.js'), 'console.log("edited")\n');
+  checkQuietHooks(v1Project, 'v1', quietEvents);
+  check('successful v1 edit updates the existing index silently', runHook(v1Project, 'post-tool-use', edit).output === '{}' && index().sha256 !== oldHash);
+  checkQuietHooks(v1Project, 'unchanged v1 file', [['post-tool-use', edit]]);
+  const patch = { tool_name: 'apply_patch', tool_response: 'Success. Updated the following files:\nM index.js\nA another.js\nA .env.local' };
+  const previous = index().sha256;
+  fs.writeFileSync(path.join(v1Project, 'index.js'), 'export const one = 1;\n');
+  fs.writeFileSync(path.join(v1Project, 'another.js'), 'export const two = 2;\n');
+  fs.writeFileSync(path.join(v1Project, '.env.local'), 'do not index');
+  checkQuietHooks(v1Project, 'failed patch', [['post-tool-use', { ...patch, is_error: true }]]);
+  const entries = () => JSON.parse(fs.readFileSync(indexPath, 'utf8')).files;
+  runHook(v1Project, 'post-tool-use', patch, 'codex');
+  check('confirmed patch refreshes multiple paths without indexing env files',
+    previous !== index().sha256 && entries().some(e => e.path === 'another.js') && !entries().some(e => e.path === '.env.local'));
+  fs.unlinkSync(path.join(v1Project, 'another.js'));
+  runHook(v1Project, 'post-tool-use', { ...patch, tool_response: 'Success. Updated the following files:\nD another.js' }, 'codex');
+  check('removed path drops out of the index', !entries().some(e => e.path === 'another.js'));
+  const beforeGemini = index().sha256;
+  fs.writeFileSync(path.join(v1Project, 'index.js'), 'export const one = 3;\n');
+  const replace = { tool_name: 'replace', tool_input: { file_path: 'index.js' }, tool_response: { returnDisplay: { fileName: 'index.js' } } };
+  runHook(v1Project, 'post-tool-use', replace, 'gemini');
+  check('Gemini file update refreshes the index', beforeGemini !== index().sha256);
+  fs.writeFileSync(path.join(v1Project, 'OVERDRIVE.md'), '# Plan\n');
+  fs.writeFileSync(path.join(v1Project, 'index.js'), 'console.log("mixed")\n');
+  checkQuietHooks(v1Project, 'v2 plan with leftover v1 files', [['post-tool-use', edit]]);
+} finally {
+  for (const dir of [freshProject, v2Project, v1Project]) fs.rmSync(dir, { recursive: true, force: true });
+}
+
 try {
   const opts = { projectDir: optOutProject, env: optOutEnv };
   runCommand('git', ['init', '-q', optOutProject], optOutEnv);
@@ -547,8 +631,10 @@ try {
   check('a shell hook after enable does not initialize checkout state', afterRootEnable.output === '{}' && Object.keys(treeSnapshot(optOutDir)).join() === 'config.json');
   check('enable is not init and does not look like legacy state', Object.keys(treeSnapshot(optOutDir)).join() === 'config.json' && !workflow.status(opts).initialized && !require('../lib/ovd-plan/fs').detectOldLayout(optOutProject));
   check('bare v2 workflow detects an uninitialized project after re-enable', JSON.parse(callOptOut(['workflow', '--json'])).state === 'uninitialized');
-  const active = workflow.hook({ event: 'prompt-submit', target: 'codex', stdin: input, env: optOutEnv });
-  check('enabled hook resumes initialization and context', /ovd-workflow is active/.test(active.output) && workflow.status(opts).initialized);
+  checkQuietHooks(optOutProject, 'enabled preference only', [['session-start', {}], ...quietEvents, ['post-tool-use', edit]]);
+  check('enable still needs explicit initialization', !workflow.status(opts).initialized);
+  callOptOut(['resync', '--apply']);
+  check('explicit resync initializes v1 after enable', workflow.status(opts).initialized);
   runNode(['bin/overdrive.js', 'workflow', 'enable', '--project-dir', packageDir, '--json'], optOutEnv);
   const initializedRootHook = workflow.hook({
     event: 'post-tool-use', target: 'claude', env: optOutEnv,
@@ -563,6 +649,10 @@ try {
     ...initialized, 'config.json': JSON.stringify({ ...JSON.parse(initialized['config.json']), workflow_enabled: false }, null, 2) + '\n'
   }) && updatedConfig.workflow_enabled === false);
   check('repeated toggles do not duplicate gitignore entries', fs.readFileSync(optOutIgnore, 'utf8') === '.overdrive/\n');
+  fs.writeFileSync(path.join(optOutProject, 'index.js'), 'console.log("paused")\n');
+  checkQuietHooks(optOutProject, 'paused v1', [['post-tool-use', edit]]);
+  callOptOut(['workflow', 'enable']);
+  check('re-enabling existing v1 restores session context', /ovd-workflow is active/.test(runHook(nestedDir, 'session-start', {}, 'codex').output));
 
   for (const body of ['', '{ invalid', '{"workflow_enabled":"false"}', 'null']) {
     fs.writeFileSync(optOutConfig, body);
@@ -592,7 +682,7 @@ runNode([
   '--force-targets',
   '--skip-upstream',
   '--skip-official-installers',
-  '--skills', 'skill-router,media-download',
+  '--hooks', '--skills', 'skill-router,liquid-glass-web',
   '--yes'
 ], { HOME: runtimeHome, OVERDRIVE_KIT_DIR: path.resolve(__dirname, '..') });
 runNode([
@@ -602,10 +692,10 @@ runNode([
   '--force-targets',
   '--skip-upstream',
   '--skip-official-installers',
-  '--skills', 'skill-router,media-download',
+  '--hooks', '--skills', 'skill-router,liquid-glass-web',
   '--yes'
 ], { HOME: runtimeHome, OVERDRIVE_KIT_DIR: path.resolve(__dirname, '..') });
-check('retired managed skills are pruned', !fs.existsSync(retiredSkill));
+check('retired managed skills are preserved', fs.existsSync(retiredSkill));
 
 const hookSettings = [
   '.claude/settings.json',
@@ -621,7 +711,8 @@ for (const rel of hookSettings) {
   check(`${rel} has valid command hook schema`, invalid.length === 0, invalid.join(', '));
   const settings = JSON.parse(fs.readFileSync(file, 'utf8'));
   const counts = countWorkflowHookGroups(settings);
-  for (const event of rel.includes('.gemini') ? ['SessionStart', 'BeforeAgent', 'AfterTool'] : ['SessionStart', 'UserPromptSubmit', 'PostToolUse']) {
+  check(rel + ' has no managed per-prompt hook', !counts.BeforeAgent && !counts.UserPromptSubmit);
+  for (const event of rel.includes('.gemini') ? ['SessionStart', 'AfterTool'] : ['SessionStart', 'PostToolUse']) {
     check(`${rel} has exactly one managed workflow hook group for ${event}`, counts[event] === 1, JSON.stringify(counts));
   }
   check(`${rel} has only canonical Overdrive hook commands`, !JSON.stringify(settings).includes('agentic'));
@@ -641,7 +732,7 @@ const malformedInstall = spawnSync(process.execPath, [
   '--force-targets',
   '--skip-upstream',
   '--skip-official-installers',
-  '--skills', 'skill-router',
+  '--hooks', '--skills', 'skill-router',
   '--yes'
 ], { cwd: path.resolve(__dirname, '..'), env: { ...process.env, HOME: malformedHome, OVERDRIVE_KIT_DIR: path.resolve(__dirname, '..') }, encoding: 'utf8' });
 check('install with malformed settings.json exits non-zero', malformedInstall.status !== 0, String(malformedInstall.status));
@@ -677,19 +768,19 @@ for (const [name, { target, via }] of Object.entries(legacyDelegation)) {
 const usageBody = fs.readFileSync(path.join(runtimeHome, '.claude/commands/ovd-usage.md'), 'utf8');
 check('ovd-usage managed body unchanged (no deprecation)', !/Deprecated:/.test(usageBody));
 
-// Task 2.9 — plugin command files (repo surface) repurposed to match.
-const pluginCmdDir = path.resolve(__dirname, '..', 'plugins/overdrive/commands');
-const statusPlugin = fs.readFileSync(path.join(pluginCmdDir, 'ovd-status.md'), 'utf8');
-check('plugin ovd-status delegates to /ovd-plan', /Deprecated/.test(statusPlugin) && statusPlugin.includes('/ovd-plan') && /overdrive plan/.test(statusPlugin));
-const doctorPlugin = fs.readFileSync(path.join(pluginCmdDir, 'ovd-doctor.md'), 'utf8');
-check('plugin ovd-doctor delegates to verify --plan', /Deprecated/.test(doctorPlugin) && doctorPlugin.includes('overdrive verify --plan'));
+const pluginDir = path.resolve(__dirname, '..', 'plugins/overdrive');
+const pluginManifest = JSON.parse(fs.readFileSync(path.join(pluginDir, '.claude-plugin/plugin.json'), 'utf8'));
+const pluginCommandsDir = path.join(pluginDir, 'commands');
+const pluginCommands = fs.existsSync(pluginCommandsDir) ? fs.readdirSync(pluginCommandsDir, { recursive: true }) : [];
+check('plugin does not register duplicate commands', !pluginCommands.some(file => /\.md$/i.test(file)) && !pluginManifest.commands);
+check('plugin helper is not listed as a slash command', /^user-invocable: false$/m.test(fs.readFileSync(path.join(pluginDir, 'skills/overdrive/SKILL.md'), 'utf8')));
 
-// Task 7.2 — installed global instruction notes OVERDRIVE.md as primary context.
 const installedClaudeMd = path.join(runtimeHome, '.claude/CLAUDE.md');
-check('installed CLAUDE.md notes OVERDRIVE.md as primary context',
+check('installed CLAUDE.md resumes OVERDRIVE.md without mandatory routing',
   fs.existsSync(installedClaudeMd)
-  && fs.readFileSync(installedClaudeMd, 'utf8').includes('OVERDRIVE.md')
-  && fs.readFileSync(installedClaudeMd, 'utf8').includes('/ovd-plan'));
+  && /resuming planned work.*OVERDRIVE\.md/.test(fs.readFileSync(installedClaudeMd, 'utf8'))
+  && fs.readFileSync(installedClaudeMd, 'utf8').includes('No skill is required'));
+check('Claude receives the plan command separately', fs.existsSync(path.join(runtimeHome, '.claude/commands/ovd-plan.md')));
 check('new overdrive shim exists', fs.existsSync(path.join(runtimeHome, '.overdrive/bin/overdrive')));
 check('ovd shim exists', fs.existsSync(path.join(runtimeHome, '.overdrive/bin/ovd')));
 const runtimeVersionDir = path.join(runtimeHome, `.overdrive/runtime/${pkg.version}`);
@@ -735,9 +826,9 @@ runNode([
   '--force-targets',
   '--yes'
 ], { HOME: uninstallHome, OVERDRIVE_KIT_DIR: path.resolve(__dirname, '..') });
-check('uninstall removes managed helper tools', !fs.existsSync(path.join(uninstallHome, '.overdrive/tools')));
+check('uninstall preserves unmarked helper tools', fs.existsSync(path.join(uninstallHome, '.overdrive/tools')));
 check('uninstall removes managed shortcut only', !fs.existsSync(path.join(removeDir, 'ovd-add.md')) && fs.readFileSync(path.join(removeDir, 'ovd-go.md'), 'utf8') === 'personal');
-check('uninstall removes managed helper shims', !fs.existsSync(path.join(uninstallHome, '.overdrive/bin/graphify')) && !fs.existsSync(path.join(uninstallHome, '.overdrive/bin/yt-dlp')));
+check('uninstall preserves unmarked helper shims', fs.existsSync(path.join(uninstallHome, '.overdrive/bin/graphify')) && fs.existsSync(path.join(uninstallHome, '.overdrive/bin/yt-dlp')));
 
 if (failures.length) {
   console.error(`ovd-workflow tests failed (${failures.length})`);

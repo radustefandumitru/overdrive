@@ -48,6 +48,25 @@ function cleanup(tmpRoot) {
 
 console.log('ovd-plan fs tests');
 
+// Never create private state through an unsafe ignore destination.
+{
+  const { projectDir, tmpRoot } = makeTempProject('unsafe-ignore');
+  try {
+    const user = path.join(tmpRoot, 'mine');
+    fs.writeFileSync(user, 'preserve');
+    const ignore = path.join(projectDir, '.gitignore');
+    fs.symlinkSync(user, ignore);
+    let refused = false;
+    try { scaffoldOverdrivePlan(projectDir); } catch (err) { refused = /regular file/.test(err.message); }
+    check('linked .gitignore rejected before writing', refused && fs.readFileSync(user, 'utf8') === 'preserve' && !fs.existsSync(path.join(projectDir, OVD_DIR)));
+    fs.unlinkSync(ignore);
+    fs.writeFileSync(ignore, GITIGNORE_BLOCK_START);
+    refused = false;
+    try { scaffoldOverdrivePlan(projectDir); } catch (err) { refused = /mismatched/.test(err.message); }
+    check('malformed .gitignore rejected before writing', refused && !fs.existsSync(path.join(projectDir, OVD_DIR)));
+  } finally { cleanup(tmpRoot); }
+}
+
 // --- scaffoldOverdrivePlan: fresh project ---
 {
   const { projectDir, tmpRoot } = makeTempProject('fresh');
@@ -201,12 +220,12 @@ console.log('ovd-plan fs tests');
     check('gi-fresh: contains block start', content.includes(GITIGNORE_BLOCK_START));
     check('gi-fresh: contains block end', content.includes(GITIGNORE_BLOCK_END));
     check(
-      'gi-fresh: contains carve-out for codebase/',
-      content.includes('!.overdrive/codebase/**')
+      'gi-fresh: keeps local codebase notes private',
+      !content.includes('!.overdrive/codebase/**')
     );
     check(
-      'gi-fresh: contains carve-out for sketches/approved/',
-      content.includes('!.overdrive/sketches/approved/**')
+      'gi-fresh: does not publish sketches',
+      !content.includes('!.overdrive/sketches/approved/**')
     );
     check(
       'gi-fresh: contains base .overdrive/ ignore inside block',
@@ -293,8 +312,8 @@ console.log('ovd-plan fs tests');
 
     const content = fs.readFileSync(path.join(projectDir, '.gitignore'), 'utf8');
     check(
-      'gi-stale-block: contains new carve-out for codebase/',
-      content.includes('!.overdrive/codebase/**')
+      'gi-stale-block: no longer advertises ignored notes as shareable',
+      !content.includes('!.overdrive/codebase/**')
     );
     check(
       'gi-stale-block: stale wrong-path/ removed',

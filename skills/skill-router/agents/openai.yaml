@@ -1,7 +1,7 @@
 interface:
   display_name: "Skill Router"
   short_description: "Choose the right installed skill"
-  default_prompt: "Use $skill-router to choose the best installed skill sequence for this task."
+  default_prompt: "Use $skill-router to choose an installed capability only if it helps. Direct work is valid."
 
 policy:
   allow_implicit_invocation: true

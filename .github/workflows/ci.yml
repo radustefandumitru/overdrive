@@ -27,8 +27,9 @@ jobs:
       - name: Node syntax
         run: npm run check
 
-      - name: Consistency, router benchmark, workflow, and ovd-plan checks
+      - name: Installer safety, consistency, router, workflow and plan checks
         run: |
+          npm run test:installer
           npm run consistency
           npm run eval:router
           npm run test:workflow

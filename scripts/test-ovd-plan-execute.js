@@ -150,8 +150,8 @@ console.log('leafContract');
 console.log('skillMode');
 check('high → canonical', skillMode({ skills: ['a'], confidence: 'high' }) === 'canonical');
 check('medium → starting-point', skillMode({ skills: ['a'], confidence: 'medium' }) === 'starting-point');
-check('low → reconsult', skillMode({ skills: ['a'], confidence: 'low' }) === 'reconsult');
-check('empty skills → reconsult', skillMode({ skills: [], confidence: 'high' }) === 'reconsult');
+check('low confidence is advisory', skillMode({ skills: ['a'], confidence: 'low' }) === 'starting-point');
+check('empty skills are direct', skillMode({ skills: [], confidence: 'high' }) === 'direct');
 check('unset confidence → starting-point', skillMode({ skills: ['a'], confidence: null }) === 'starting-point');
 
 // ---------------------------------------------------------------------------
@@ -219,8 +219,8 @@ console.log('buildExecutePlan');
   const { projectDir, tmpRoot } = makeTempProject('plan-reconsult');
   writePlan(projectDir, FIXTURE);
   const r = buildExecutePlan(projectDir, 'I.2', { repoRoot: projectDir });
-  check('empty/low → reconsult mode', r.skillMode === 'reconsult');
-  check('reconsult instruction', /re-resolve skills/.test(r.text));
+  check('empty/low is direct', r.skillMode === 'direct');
+  check('no router, catalog or delta on direct work', !/skill|catalog|reconsult/i.test(r.text));
   cleanup(tmpRoot);
 }
 {

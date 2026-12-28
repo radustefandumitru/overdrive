@@ -11,6 +11,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { execFileSync, spawnSync } = require('child_process');
 
 const handoff = require('../lib/ovd-plan/handoff');
 const {
@@ -136,6 +137,10 @@ function listHandoffs(p) { const d = handoffsDir(p); return fs.existsSync(d) ? f
 // --- COMMIT Slice A: steps 1–5 ------------------------------------------
 (function () {
   const { projectDir, tmpRoot } = makeProject('commitA');
+  const beforeApproval = readPlan(projectDir);
+  const attempted = applyHandoff(projectDir, { state: { status_changes: [{ id: 'II.2.a', status: 'done' }] } });
+  check('unreviewed completion rejected', attempted.reason === 'review-required' && beforeApproval === readPlan(projectDir));
+  check('explicit review succeeds', require('../lib/ovd-plan/review').applyReviewResponse(projectDir, { leaf_id: 'II.2.a', response: 'approved' }).ok);
   const res = applyHandoff(projectDir, {
     summary: { highlights: ['shipped II.2.a'], decisions: ['canvas over svg'] },
     state: { active_node: 'II.3', status_changes: [{ id: 'II.2.a', status: 'done' }], decisions: [{ node: 'II.2.a', decision: 'approved widget' }] },
@@ -161,6 +166,10 @@ function listHandoffs(p) { const d = handoffsDir(p); return fs.existsSync(d) ? f
   check('handoff file has highlight', body.includes('shipped II.2.a'));
   check('handoff file has follow-up', body.includes('II.2.b') && body.includes('perf budget?'));
   check('result reports handoff_file', /handoffs/.test(res.handoff_file));
+  const again = applyHandoff(projectDir, { summary: { highlights: ['later check'] } }, { now: '2026-06-21T16:00:00.000Z' });
+  check('two handoffs in the same minute survive', again.ok && listHandoffs(projectDir).length === 2 &&
+    fs.readFileSync(path.join(projectDir, res.handoff_file), 'utf8') === body &&
+    fs.readFileSync(path.join(projectDir, again.handoff_file), 'utf8').includes('later check'));
   check('result ran close check inline (no closures here)', res.closure === 'no-closure' && /step 11/i.test(res.text), JSON.stringify({ closure: res.closure }));
   cleanup(tmpRoot);
 })();
@@ -213,7 +222,7 @@ function listHandoffs(p) { const d = handoffsDir(p); return fs.existsSync(d) ? f
   // after release, handoff succeeds and releases its own lock in finally
   const res2 = applyHandoff(projectDir, {
     summary: { highlights: ['y'] },
-    state: { status_changes: [{ id: 'II.2.a', status: 'done' }] }
+    state: { status_changes: [{ id: 'II.2.a', status: 'awaiting-review' }] }
   }, { now: '2026-06-21T16:00:00.000Z' });
   check('handoff after release ok', res2.ok === true, JSON.stringify(res2));
   check('handoff released its own lock', !fs.existsSync(path.join(projectDir, '.overdrive', '_log.lock')));
@@ -226,6 +235,10 @@ function listHandoffs(p) { const d = handoffsDir(p); return fs.existsSync(d) ? f
 // milestone), so steps 7–10 do NOT run.
 (function () {
   const { projectDir, tmpRoot } = makeProject('sliceB-cluster');
+  const beforeApproval = readPlan(projectDir);
+  const attempted = applyHandoff(projectDir, { state: { status_changes: [{ id: 'II.2.a', status: 'done' }] } });
+  check('unreviewed completion rejected', attempted.reason === 'review-required' && beforeApproval === readPlan(projectDir));
+  check('explicit review succeeds', require('../lib/ovd-plan/review').applyReviewResponse(projectDir, { leaf_id: 'II.2.a', response: 'approved' }).ok);
   const res = applyHandoff(projectDir, {
     summary: { highlights: ['done II.2.a'] },
     state: { status_changes: [{ id: 'II.2.a', status: 'done' }] },
@@ -267,6 +280,10 @@ const MS_FIXTURE = `${FRONT}# Test Project
 `;
 (function () {
   const { projectDir, tmpRoot } = makeProject('sliceB-milestone', MS_FIXTURE);
+  const beforeApproval = readPlan(projectDir);
+  const attempted = applyHandoff(projectDir, { state: { status_changes: [{ id: 'II.2', status: 'done' }] } });
+  check('unreviewed completion rejected', attempted.reason === 'review-required' && beforeApproval === readPlan(projectDir));
+  check('explicit review succeeds', require('../lib/ovd-plan/review').applyReviewResponse(projectDir, { leaf_id: 'II.2', response: 'approved' }).ok);
   const res = applyHandoff(projectDir, {
     summary: { highlights: ['finished dashboard'] },
     state: { status_changes: [{ id: 'II.2', status: 'done' }] },
@@ -287,6 +304,10 @@ const MS_FIXTURE = `${FRONT}# Test Project
 // milestone reached but NO milestone_close entries → 7-10 skipped, prompt surfaced
 (function () {
   const { projectDir, tmpRoot } = makeProject('sliceB-noapprove', MS_FIXTURE);
+  const beforeApproval = readPlan(projectDir);
+  const attempted = applyHandoff(projectDir, { state: { status_changes: [{ id: 'II.2', status: 'done' }] } });
+  check('unreviewed completion rejected', attempted.reason === 'review-required' && beforeApproval === readPlan(projectDir));
+  check('explicit review succeeds', require('../lib/ovd-plan/review').applyReviewResponse(projectDir, { leaf_id: 'II.2', response: 'approved' }).ok);
   const res = applyHandoff(projectDir, {
     summary: { highlights: ['x'] },
     state: { status_changes: [{ id: 'II.2', status: 'done' }] },
@@ -302,7 +323,10 @@ const MS_FIXTURE = `${FRONT}# Test Project
 // --- Slice C: step 11 commit (user-gated) -------------------------------
 function mockGit() {
   const calls = [];
-  const fn = (args) => { calls.push(args); return { ok: true, code: 0, stdout: '', stderr: '' }; };
+  const fn = (args) => {
+    calls.push(args);
+    return { ok: true, code: 0, stdout: args[0] === 'status' ? ' M OVERDRIVE.md\n' : '', stderr: '' };
+  };
   fn.calls = calls;
   return fn;
 }
@@ -321,8 +345,10 @@ function mockGit() {
   check('sliceC git NOT called (proposal only)', git.calls.length === 0);
   check('sliceC step 11 not completed (pending approval)', !res.steps_completed.includes(11));
   check('sliceC commit message handoff form', /ovd-plan\(phase-.*handoff\)|ovd-plan: handoff/.test(res.commit.message), res.commit.message);
-  check('sliceC commit files include OVERDRIVE.md', res.commit.files.includes('OVERDRIVE.md'));
-  check('sliceC commit files include handoff file', res.commit.files.some((f) => /handoffs/.test(f)));
+  check('sliceC proposes only the plan', res.commit.files.join() === 'OVERDRIVE.md');
+  check('sliceC proposal excludes private highlights', !res.commit.text.includes('shipped widget'));
+  const unconfirmed = applyHandoff(projectDir, { commit: { confirm: 'false' } }, { runGit: git });
+  check('only boolean true authorizes Git', unconfirmed.commit.mode === 'plan' && git.calls.length === 0);
   cleanup(tmpRoot);
 })();
 
@@ -346,6 +372,10 @@ function mockGit() {
 // milestone close → commit context is milestone-close form
 (function () {
   const { projectDir, tmpRoot } = makeProject('sliceC-milestone', MS_FIXTURE);
+  const beforeApproval = readPlan(projectDir);
+  const attempted = applyHandoff(projectDir, { state: { status_changes: [{ id: 'II.2', status: 'done' }] } });
+  check('unreviewed completion rejected', attempted.reason === 'review-required' && beforeApproval === readPlan(projectDir));
+  check('explicit review succeeds', require('../lib/ovd-plan/review').applyReviewResponse(projectDir, { leaf_id: 'II.2', response: 'approved' }).ok);
   const git = mockGit();
   const res = applyHandoff(projectDir, {
     summary: { highlights: ['done'] },
@@ -356,8 +386,71 @@ function mockGit() {
   }, { now: '2026-06-21T16:00:00.000Z', runGit: git });
   check('sliceC milestone commit ok', res.ok === true);
   check('sliceC milestone commit form', /ovd-plan\(milestone-II\.close\)/.test(res.commit.message), res.commit.message);
-  check('sliceC milestone commit includes report', res.commit.files.some((f) => /milestone-II-summary/.test(f)));
+  check('sliceC milestone report stays private', res.commit.files.join() === 'OVERDRIVE.md');
   cleanup(tmpRoot);
+})();
+
+// Exercise the actual index, including a staged change that must survive every outcome.
+(function () {
+  const { projectDir, tmpRoot } = makeProject('git');
+  const env = {
+    HOME: tmpRoot, PATH: process.env.PATH, PWD: projectDir, GIT_CONFIG_NOSYSTEM: '1',
+    GIT_CONFIG_GLOBAL: os.devNull, GIT_CEILING_DIRECTORIES: tmpRoot,
+    GIT_AUTHOR_NAME: 'Fixture', GIT_AUTHOR_EMAIL: 'fixture@example.invalid',
+    GIT_COMMITTER_NAME: 'Fixture', GIT_COMMITTER_EMAIL: 'fixture@example.invalid',
+    OVERDRIVE_NO_UPDATE_CHECK: '1'
+  };
+  const options = { cwd: projectDir, encoding: 'utf8', env };
+  const git = (...args) => execFileSync('git', args, options).trim();
+  const note = 'PRIVATE-HANDOFF-HIGHLIGHT';
+  function save(state) {
+    const entries = { summary: { highlights: [note] }, state, commit: { confirm: true, files: ['package.json'] } };
+    const cli = path.resolve(__dirname, '../bin/overdrive.js');
+    const result = spawnSync(process.execPath, [cli, 'log', 'handoff', '--json', '--entries-json', JSON.stringify(entries)], options);
+    if (!result.stdout) throw new Error(result.stderr || String(result.error));
+    const response = JSON.parse(result.stdout);
+    check('CLI status reflects the handoff result', result.status === (response.ok ? 0 : 1));
+    return response;
+  }
+  try {
+    git('init', '-q');
+    fs.writeFileSync(path.join(projectDir, '.gitignore'), '.overdrive/\n');
+    git('add', '--', '.gitignore');
+    git('commit', '-qm', 'Baseline');
+    git('add', '--', 'package.json');
+    const staged = git('diff', '--cached');
+    const plan = path.join(projectDir, 'OVERDRIVE.md');
+    fs.renameSync(plan, path.join(tmpRoot, 'plan'));
+    const missing = save();
+    check('absent plan never falls back to staged files', missing.ok && missing.commit.mode === 'commit-noop' &&
+      git('diff', '--cached') === staged, missing.text);
+    fs.renameSync(path.join(tmpRoot, 'plan'), plan);
+    const initial = save();
+    check('new plan is committed without unrelated files', initial.ok && initial.commit.mode === 'commit-done' &&
+      git('diff-tree', '--no-commit-id', '--name-only', '-r', 'HEAD') === 'OVERDRIVE.md' && git('diff', '--cached') === staged, initial.text);
+    const saved = save({ active_node: 'II.3' });
+    check('real Git commits the updated plan', saved.ok && saved.commit.mode === 'commit-done' &&
+      git('show', 'HEAD:OVERDRIVE.md') === readPlan(projectDir).trim(), saved.text);
+    check('real Git commits nothing else', git('diff-tree', '--no-commit-id', '--name-only', '-r', 'HEAD') === 'OVERDRIVE.md');
+    check('private highlight stays in local note only', !git('log', '-1', '--format=%B').includes(note) &&
+      !git('show', 'HEAD:OVERDRIVE.md').includes(note) && fs.readFileSync(path.join(projectDir, saved.handoff_file), 'utf8').includes(note));
+    check('staged file remains staged unchanged', git('diff', '--cached') === staged);
+    const head = git('rev-parse', 'HEAD');
+    const local = save();
+    check('private-only save is a clean no-op', local.ok && local.commit.mode === 'commit-noop' &&
+      local.next_step === null && git('rev-parse', 'HEAD') === head && git('diff', '--cached') === staged, local.text);
+
+    const hook = path.join(projectDir, '.git', 'hooks', 'pre-commit');
+    fs.mkdirSync(path.dirname(hook), { recursive: true });
+    fs.writeFileSync(hook, '#!/bin/sh\necho fixture-rejected >&2\nexit 1\n', { mode: 0o755 });
+    const rejected = save({ active_node: 'II.2.a' });
+    check('hook failure reaches the handoff result', !rejected.ok && rejected.reason === 'git-commit-failed' &&
+      rejected.next_step === 11 && !rejected.steps_completed.includes(11) && rejected.text.includes('fixture-rejected'), rejected.text);
+    check('rejected commit keeps the note and unrelated staged work', git('rev-parse', 'HEAD') === head &&
+      git('diff', '--cached', '--', 'package.json') === staged && fs.existsSync(path.join(projectDir, rejected.handoff_file)));
+  } finally {
+    cleanup(tmpRoot);
+  }
 })();
 
 // --- dispatch -----------------------------------------------------------

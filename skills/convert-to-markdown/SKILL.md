@@ -64,7 +64,7 @@ When using the vault during a task, inspect `knowledge-index.json` first, then l
 
 - If MarkItDown is unavailable, ask whether to install it or read the file natively.
 - For simple `.txt`, `.csv`, `.json`, `.html`, `.xml`, or log files, a plain fenced Markdown cache is acceptable.
-- For web pages, use `defuddle` or normal browser/web-fetch workflows instead of forcing MarkItDown.
+- For web pages, use normal browser/web-fetch workflows instead of forcing MarkItDown.
 - If a PDF is scanned/image-only, note that OCR may be needed and do not pretend conversion captured all content.
 
 ## Honesty Boundary

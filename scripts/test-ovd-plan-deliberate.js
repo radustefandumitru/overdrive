@@ -457,7 +457,21 @@ function seedToPlan(projectDir) {
   check('plan-mode lists 2 milestones', r.milestones.length === 2);
   check('plan-mode pendingMilestoneIds = [I, II]', JSON.stringify(r.pendingMilestoneIds) === '["I","II"]');
   check('plan-mode text mentions writer-canonical names', /scope\.in|scope\.out|success|verify|deps/.test(r.text));
-  check('plan-mode text references Slice A placeholders', /pending_skill_resolution|placeholder/.test(r.text));
+  check('direct planning recommended', r.text.includes('"transition":"verify"'));
+  cleanup(tmpRoot);
+}
+{
+  const { projectDir, tmpRoot } = makeTempProject('direct-plan');
+  seedToPlan(projectDir);
+  const leaf = freshLeaf('I.1', 'First');
+  const submit = (skills, transition) => applyPlanTurn(projectDir, { milestone_id: 'I', leaves: [{ ...leaf, skills }], transition });
+  check('disallow malformed skill selections', !submit('not-an-array').ok);
+  check('verify does not skip incomplete phases', !submit([], 'verify').ok);
+  check('phase without skills', submit([]).ok);
+  const result = applyPlanTurn(projectDir, { milestone_id: 'II', leaves: [{ ...freshLeaf('II.1', 'Second'), skills: ['explicit'] }], transition: 'verify' });
+  check('can verify without a router', result.ok && result.stage === 'verify');
+  const steps = result.ok && readDeliberationState(projectDir).proposed_tree.milestones.map(m => m.children[0]);
+  check('empty and explicit selections persist', steps && steps[0].skills.length === 0 && steps[1].skills[0] === 'explicit' && steps.every(step => !step.pending_skill_resolution));
   cleanup(tmpRoot);
 }
 {
@@ -814,7 +828,7 @@ function seedToCommit(projectDir) {
   check('commit-plan leavesCount=2', r.leavesCount === 2);
   check('commit-plan text mentions OVERDRIVE.md', /OVERDRIVE\.md/.test(r.text));
   check('commit-plan action paths present', /\(1\) Commit/.test(r.text));
-  check('commit-plan mentions placeholders', /placeholder|pending_skill_resolution/.test(r.text));
+  check('commit-plan permits direct execution', /direct execution/.test(r.text));
   cleanup(tmpRoot);
 }
 {

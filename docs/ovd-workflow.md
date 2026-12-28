@@ -6,7 +6,7 @@ Skills teach agents how to do specialist work. ovd-workflow helps them remember 
 
 ## What It Creates
 
-On the first meaningful project task, supported agents may create:
+Use `ovd workflow init` to start a v2 plan on request. Check `OVERDRIVE.md` and `ovd verify --plan` for that plan. The older, separate local memory layout below is used by commands such as `ovd resync --apply`. Do not initialize a second layout to fix a plan.
 
 ```text
 .overdrive/
@@ -29,7 +29,7 @@ On the first meaningful project task, supported agents may create:
     _active.json
 ```
 
-The folder is local runtime state. The installer adds `.overdrive/` to `.gitignore` when it initializes the workflow.
+The folder is local runtime state. Explicit workflow initialization manages the ignore entry. Check `git status` before sharing.
 
 ## Commands
 
@@ -57,12 +57,12 @@ If `overdrive` is not on your `PATH`, installed hooks and slash commands use the
 
 ## How Agents Use It
 
-- Session hooks add a tiny reminder when a workflow already exists.
-- Prompt/tool hooks may initialize the folder for non-trivial project work.
+- Global hook registration is opt-in (`--hooks`). Hooks do not create a project or inject a generic reminder on every prompt.
+- Recognized edit results (including Codex patch file lists and Gemini file diffs) can refresh the existing v1 file index. Unrecognized events, shell commands and prompts do not refresh it. This is best effort, not a file watcher. A v2 plan still needs an explicit handoff for progress and decisions. An edit never proves approval.
 - The status line, where supported, shows a compact ovd-workflow health hint.
-- `skill-router` can append short route traces to `routes.jsonl` when the workflow exists.
+- Route traces are optional. Request a trace to record a selection in `routes.jsonl`; working directly needs no entry.
 - `usage` can read local Claude Code token logs on demand and join them to route traces when timestamps line up. It reports token counts, cache use, top projects/models/tools, and biggest sessions without printing prompts or message content.
-- `preferences.md` records durable user preferences and do-not rules, such as repeated corrections or "never do X" instructions. Keep it short, dated, and free of secrets.
+- Save only confirmed, durable preferences to `preferences.md`. Do not log frustration or infer a standing rule from a correction.
 - `research.md` is a short project research log for objective findings, sources, and challenged assumptions.
 - `knowledge/` is a local reference-doc vault. Drop project/business docs there, run `overdrive knowledge --apply`, then agents inspect `knowledge-index.json` and load only relevant files or markdown caches.
 - Durable product and architecture decisions belong in `decisions.md`; durable user preferences belong in `preferences.md`. If a new statement contradicts recorded state, the agent should surface the conflict before overwriting it.
@@ -131,7 +131,7 @@ Use `--project-dir PATH` to manage another project. The switch saves `workflow_e
 
 For a temporary opt-out, set `OVERDRIVE_WORKFLOW=disabled` in the agent's environment. It overrides the project setting, even after running `ovd workflow enable`. Without that environment override, a missing or invalid setting leaves the workflow enabled. The toggle commands refuse to overwrite malformed config files. `ovd status` and `ovd doctor` report whether the opt-out comes from the project or environment, including in `--json` output.
 
-While disabled, Overdrive's hooks stop initializing, syncing, or injecting normal workflow context. Claude Code, Codex, and [Gemini CLI](https://geminicli.com/docs/hooks/reference/#sessionstart) can signal the opt-out through their session-start hooks; Cursor and Antigravity rely on their managed guidance noticing the config. The managed guide skips automatic skill routing, Overdrive context-budget reminders, and project-state reads and writes. Explicitly requested skills still work. Restart or reload your agent after changing the setting so its session-start context reflects the change.
+While disabled, Overdrive's hooks skip syncing and normal workflow context. Claude Code, Codex, and [Gemini CLI](https://geminicli.com/docs/hooks/reference/#sessionstart) can signal the opt-out through their session-start hooks; Cursor and Antigravity rely on their managed guidance noticing the config. The managed guide skips automatic skill routing, Overdrive context-budget reminders, and project-state reads and writes. Explicitly requested skills still work. Restart or reload your agent after changing the setting so its session-start context reflects the change.
 
 ## What It Is Not
 

@@ -12,21 +12,22 @@ Start with the [main README](../README.md) for install and the mental model. Thi
 ## Skills: what is included and where it comes from
 
 - [SKILLS_TLDR.md](SKILLS_TLDR.md): the quick map. Which skill to reach for by situation.
-- [SKILLS_SUMMARY.md](SKILLS_SUMMARY.md): the deep reference. Every skill, its source, its author, and what was adapted.
+- [SKILLS_SUMMARY.md](SKILLS_SUMMARY.md): collections, individual skill names and selection examples. Read [the directory](../skills/skill-router/references/catalog.md) for one-line descriptions.
 - [VERIFIED_SOURCES.md](VERIFIED_SOURCES.md): the pinned upstream refs and package versions used by default installs.
-- [skill-readiness.md](skill-readiness.md): which skills work out of the box and which need accounts, credentials, or extra tools.
+- [skill-readiness.md](skill-readiness.md): how skills are acquired, plus common tool and account requirements.
 - [AGENTS_OPENAI_YAML.md](AGENTS_OPENAI_YAML.md): the `agents/openai.yaml` metadata some skills carry for OpenAI/Codex-style runtimes.
 - [MCP_AND_CONNECTORS.md](MCP_AND_CONNECTORS.md): the Context7 recommendation and how Overdrive treats MCP servers and connectors.
 
 ## Quality, evaluation, and honesty about limits
 
-- [evaluation.md](evaluation.md): what the router benchmark measures (routing quality), what it does not (output quality), and the manual scoring protocol.
+- [evaluation.md](evaluation.md): pre-release pilot results, methodology and the distinction between static coverage and live behavior.
 - [scorecard-v0.6.md](scorecard-v0.6.md): the blind-run scorecard template. Intentionally empty until real runs are collected.
 - [catalog-health.md](catalog-health.md): generated route-frequency report. Refresh with `npm run analyze:routes`.
-- [source-fidelity-report.md](source-fidelity-report.md): generated upstream-fidelity report. Refresh with `npm run source:fidelity`.
+- [source-fidelity-report.md](source-fidelity-report.md): comparison of pinned Git sources and installed files, including changed instructions. Refresh with `npm run source:fidelity`.
 
 ## Releases and maintenance
 
+- [release-notes-v3.0.0.md](release-notes-v3.0.0.md): smaller defaults, optional guidance, collections and continuity fixes.
 - [release-notes-v2.0.2.md](release-notes-v2.0.2.md): focused skill-intake release with 160 skills.
 - [release-notes-v2.0.1.md](release-notes-v2.0.1.md): docs and diagram polish patch.
 - [release-notes-v2.0.0.md](release-notes-v2.0.0.md): what shipped in v2.0.0, including audit fixes and credits.

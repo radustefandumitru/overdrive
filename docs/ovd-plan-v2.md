@@ -6,11 +6,7 @@
 
 ## What v1 already does, and what was missing
 
-Overdrive v1 is the **execution layer** for AI coding agents:
-
-- 160 specialist skills covering frontend design, animation, security, SEO, research, launch, prompt engineering, codebase intelligence, and more.
-- `skill-router` chooses the right skills per request without loading the whole catalog.
-- Global operating guide, based on Andrej Karpathy's Claude system prompt and adapted to fit Overdrive, instructs agents to plan, verify, watch context budget, use current docs.
+Overdrive combines a short global operating guide, an on-demand router and a [specialist catalog grouped by task](SKILLS_SUMMARY.md). Work directly unless an installed capability adds something useful.
 - `ovd-workflow`, the project state management system, persists project state (`.overdrive/project.md`, `state.md`, `decisions.md`, etc.) so agents remember active work, decisions, and constraints.
 - Installer keeps sources pinned and updates safe.
 
@@ -37,7 +33,7 @@ Default form of each command is the most-used path:
 - `/ovd-workflow` (bare) → tutorial + status + action-path next steps. On a fresh project, walks you through codebase mapping, preferences, and requirements with explicit approval at each step.
 - `/ovd-plan` (bare) → visual tree display + state + action-path next steps. Specific flags enter deliberation, research, structural edit, or idea analysis.
 - `/ovd-go` (bare) → orient + continue. Reads the active step and the most recent session/handoff file, presents an overview of where you were, lists the directions you can take, and waits for your reply.
-- `/ovd-log` (bare) → lightweight save. Captures the active conversation, updates state and docs, writes a session file, walks the closure tree asking your approval at every level. `/ovd-log handoff` runs the full end-of-session pipeline with milestone-close detection.
+- `/ovd-log` saves the progress supplied by your agent. `/ovd-log handoff` adds a session summary, follow-ups and review prompts. Neither command reads the entire chat or replaces review.
 
 The full design lives in [`docs/superpowers/specs/2026-06-08-ovd-plan-pipeline-architecture-r3.md`](superpowers/specs/2026-06-08-ovd-plan-pipeline-architecture-r3.md).
 
@@ -64,7 +60,7 @@ project-root/
     └── plan.cache.json                       # internal (gitignored)
 ```
 
-The default git policy carves out the team-shareable paths (`OVERDRIVE.md`, `codebase/`, `requirements.md`, `preferences.md`, `decisions.md`, `handoffs/`, `reports/`, `sketches/approved/`) and ignores the local-only ones (`sessions/`, unapproved `sketches/`, `plan.cache.json`). Cloning the repo on a new machine gives the next collaborator the plan + analysis + decisions + preferences, not your local session history.
+**Same checkout:** the next session can use the latest local handoff or session summary. **Fresh clone:** only tracked files travel. Review and commit the plan in `OVERDRIVE.md`, including the decisions, constraints and next checks a teammate will need. The generated Git rules ignore `.overdrive/` (including handoffs, preferences, reports and decisions). This does not untrack anything already committed. Check `git ls-files .overdrive` before sharing.
 
 ## What an `OVERDRIVE.md` looks like
 
@@ -97,10 +93,10 @@ session_count: 4
 Design the grid layout and visual hierarchy. Three sizes, responsive at 768/1024px breakpoints.
 
 ​```yaml ovd-plan
-skills: [design-taste-frontend, impeccable]
+skills: []
 confidence: high
-rationale: "UI design with clear visual specification"
-considered: [emil-design-eng, fluid-animations]
+rationale: "The project has a design system and viewport tests."
+considered: []
 scope:
   in: [src/components/Dashboard/, src/styles/grid.css]
   read_only: [src/components/Card.tsx]
@@ -149,18 +145,9 @@ When you approve a step, the system walks up the tree:
 
 Each level requires explicit approval. The same closure pattern applies to every level of the tree, not just phases.
 
-## The skill-router becomes a planning-time consultant
+## Optional skill hints
 
-In v1, every non-trivial request consults `skill-router` cold: the 21KB `SKILL.md` is loaded and the agent uses it to pick the right skills per task. In v2, the consultation happens **once per step during planning**. The planner asks the router for the prior skill set, the agent confirms confidence (high/medium/low), and the result writes into the step's YAML annotation as a `skills:` list.
-
-At execution time:
-- `confidence: high` → no router consultation. Agent loads the named skills and executes.
-- `confidence: medium` → router consultation only if the agent observes a need outside the prior. Additions logged as `skill-delta`.
-- `confidence: low` → full execution-time consultation.
-
-Net effect: dramatically fewer cold routing passes, no per-session catalog loading, and the planner gets better at picking skills over time (deltas feed `LEARNINGS EXTRACT` at phase close).
-
-The router's `SKILL.md` gets one new section documenting the planning-time / execution-time protocol. No existing rules touched; the router benchmark (269 checks, 100% expected-skill coverage) continues to pass.
+Leave `skills: []` for ordinary work. Explicitly requested skills and narrowly relevant specialists can be recorded in the plan. At execution, check availability and relevance. Ignore stale suggestions; don't automatically load, download, or replace them. Confidence is metadata, not an instruction to load a skill. No step needs a minimum number of skills or a routing log.
 
 ## How v2 relates to your existing Overdrive setup
 
@@ -182,13 +169,6 @@ If you have an existing `.overdrive/` layout from v1 (`project.md`, `state.md`, 
 Migration is **one-time and opt-in**. Nothing is silently rewritten. The migration map (which old file maps where in the new structure, what gets archived, what gets discarded with archive backup) is documented in `docs/superpowers/specs/2026-06-08-ovd-plan-implementation-plan.md` §5A.
 
 Your existing `/ovd-status`, `/ovd-doctor`, `/ovd-checkpoint`, `/ovd-resync`, `/ovd-knowledge` slash commands continue to resolve in v2; they delegate to the new handlers with a one-line deprecation note pointing at the replacement. Muscle memory doesn't break.
-
-## What's untouched
-
-- **The 160 skill files** in `skills/*/SKILL.md` and their references. Hard rule: v2 does not modify any skill.
-- **`skill-router`'s existing routing rules.** The new section is purely additive.
-- **The installer.** v2 adds new CLI subcommands; nothing existing changes behavior.
-- **The hook integration.** New commands can register hooks via the same mechanism.
 
 ## Roadmap
 

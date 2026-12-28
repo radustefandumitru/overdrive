@@ -166,6 +166,10 @@ function nodeBy(p, id) {
 // --- COMMIT: full happy path (state + session + decisions + closure) ----
 (function () {
   const { projectDir, tmpRoot } = makeTempProject('commit-full');
+  const beforeApproval = readPlan(projectDir);
+  const attempted = applyLogDefault(projectDir, { state: { status_changes: [{ id: 'II.2.a', status: 'done' }] } });
+  check('unreviewed completion rejected', attempted.reason === 'review-required' && beforeApproval === readPlan(projectDir));
+  check('explicit review succeeds', require('../lib/ovd-plan/review').applyReviewResponse(projectDir, { leaf_id: 'II.2.a', response: 'approved' }).ok);
   const res = applyLogDefault(projectDir, {
     capture: { modifications: ['m1'], open_threads: ['follow up on II.3'] },
     state: {

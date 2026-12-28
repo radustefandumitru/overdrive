@@ -189,7 +189,7 @@ Expected result: no matches from the inspection command.
 
 For a new release, replace `vX.Y.Z` with the package version in `package.json`:
 
-Treat `README.md`, `CHANGELOG.md`, `docs/VERIFIED_SOURCES.md`, `THIRD_PARTY_NOTICES.md`, `docs/release-notes-v2.0.0.md` or the matching release-notes file, plugin metadata, and `Overdrive.zip` as required release artifacts. Every release should update them when skills, workflow capabilities, install behavior, positioning, compatibility, safety boundaries, or runtime dependencies change.
+Treat `README.md`, `CHANGELOG.md`, `docs/VERIFIED_SOURCES.md`, `THIRD_PARTY_NOTICES.md`, the matching `docs/release-notes-vX.Y.Z.md` file, plugin metadata, and `Overdrive.zip` as required release artifacts. Every release should update them when skills, workflow capabilities, install behavior, positioning, compatibility, safety boundaries, or runtime dependencies change.
 
 Do not merge to `main`, tag, publish npm, or create the GitHub release until the release branch has passed local checks and an independent audit pass.
 
@@ -207,7 +207,7 @@ The package publishes as [`overdrive-cli`](https://www.npmjs.com/package/overdri
 
 ```bash
 git status --short          # must be empty
-npm run test:full           # full local gate
+npm run test:full           # full local gate including guide selection and Git continuity
 npm pack --dry-run          # inspect exact package contents one last time
 npm login                   # if not already authenticated
 npm publish                 # publishes the version in package.json

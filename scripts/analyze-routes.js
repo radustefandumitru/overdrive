@@ -176,7 +176,7 @@ This report is produced from local ovd-workflow route traces. It is maintainer i
 
 ## Inputs
 
-- Requested paths: ${inputPaths.length ? inputPaths.map((item) => `\`${item}\``).join(', ') : '`./.overdrive/routes.jsonl`'}
+- Requested paths: ${inputPaths.length ? inputPaths.map((item) => `\`${item.startsWith(root + path.sep) ? path.relative(root, item) : "[external input]"}\``).join(', ') : '`./.overdrive/routes.jsonl`'}
 - Route files found: ${files.length}
 - Route entries: ${summary.totalRoutes}
 - Invalid JSONL lines: ${summary.invalidLines}

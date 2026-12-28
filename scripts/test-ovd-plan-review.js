@@ -85,7 +85,7 @@ check('no match', matchAny('hello world', ['next', 'done']).length === 0);
 // 3. classifyUserResponse — the fuzzy boundary (FM #5 near-misses)
 // ---------------------------------------------------------------------------
 console.log('classifyUserResponse');
-const APPROVED = ['approved', 'approve', 'ship it', 'lgtm', 'looks good', 'good to go', 'done', 'next', 'perfect', '👍', 'Approved!', 'SHIP IT'];
+const APPROVED = ['approved', 'approve', 'I approve', 'approve as-is', 'ship it', 'approved, ship it', ' Approved! ', 'SHIP IT.'];
 const ITERATE = [
   'looks good but the color', 'approve once Y is changed', 'done, except the spacing',
   'lgtm though fix the title', 'looks good, make it smaller', 'make the title smaller',
@@ -93,7 +93,15 @@ const ITERATE = [
   'reduce the padding', 'too cramped', 'redo the layout'
 ];
 const DEFER = ['defer', 'come back to this', 'blocked on the API', 'skip for now', 'not now', 'set aside', 'hold off'];
-const AMBIGUOUS = ['ok', 'yeah', 'hmm', 'yeah good', 'not sure', '', '   ', 'maybe'];
+const AMBIGUOUS = [
+  'ok', 'yeah', 'hmm', 'yeah good', 'not sure', '', '   ', 'maybe',
+  'lgtm', 'looks good', 'good to go', 'done', 'next', 'perfect', '👍',
+  "what's next", 'what’s next?', 'not approved', "don't ship it", 'don’t ship it',
+  'do not ship it', 'I do not approve', 'never approved', 'not done yet',
+  'approved?', 'ship it?!', 'approved...', 'is this approved', 'can we ship it',
+  'if approved', 'I would approve', 'maybe ship it', 'approved if tests pass',
+  '"approved"', 'the example says approved', 'approved\nwait', 'ship it, actually no'
+];
 for (const s of APPROVED) check(`approved: "${s}"`, classifyUserResponse(s).classification === 'approved', classifyUserResponse(s).classification);
 for (const s of ITERATE) check(`iterate: "${s}"`, classifyUserResponse(s).classification === 'iterate', classifyUserResponse(s).classification);
 for (const s of DEFER) check(`defer: "${s}"`, classifyUserResponse(s).classification === 'defer', classifyUserResponse(s).classification);
@@ -128,7 +136,7 @@ console.log('buildReviewPlan');
   check('plan ok', r.ok === true && r.mode === 'review-plan');
   check('status set to awaiting-review (persisted)', leafStatus(projectDir, 'I.1') === 'awaiting-review');
   check('plan text has callback', /overdrive go review I\.1 --entries-json/.test(r.text));
-  check('plan text mentions first-pass response option', /response/.test(r.text));
+  check('plan callback requests the raw response, not an approval label', /"response":/.test(r.text) && !/"classification":"approved/.test(r.text));
   check('not-a-leaf', buildReviewPlan(projectDir, 'I', {}).reason === 'not-a-leaf');
   check('leaf-not-found', buildReviewPlan(projectDir, 'Z.9', {}).reason === 'leaf-not-found');
   check('missing-ref', buildReviewPlan(projectDir, '', {}).reason === 'missing-ref');
@@ -148,9 +156,13 @@ check('null → invalid', normalizeReviewEntries(null).ok === false);
 check('missing leaf_id', normalizeReviewEntries({ classification: 'approved' }).reason === 'missing-leaf-id');
 check('invalid classification', normalizeReviewEntries({ leaf_id: 'I.1', classification: 'maybe' }).reason === 'invalid-classification');
 check('missing signal', normalizeReviewEntries({ leaf_id: 'I.1' }).reason === 'missing-signal');
-check('agent classification authoritative', (() => { const n = normalizeReviewEntries({ leaf_id: 'I.1', classification: 'iterate' }); return n.ok && n.classification === 'iterate' && n.source === 'agent'; })());
+check('agent can request iteration', (() => { const n = normalizeReviewEntries({ leaf_id: 'I.1', classification: 'iterate' }); return n.ok && n.classification === 'iterate' && n.source === 'agent'; })());
 check('response → first-pass', (() => { const n = normalizeReviewEntries({ leaf_id: 'I.1', response: 'approved' }); return n.ok && n.classification === 'approved' && n.source === 'first-pass'; })());
-check('agent overrides first-pass (response approved, class iterate)', (() => { const n = normalizeReviewEntries({ leaf_id: 'I.1', classification: 'iterate', response: 'looks good' }); return n.classification === 'iterate' && n.source === 'agent'; })());
+check('agent can withhold approval', (() => { const n = normalizeReviewEntries({ leaf_id: 'I.1', classification: 'iterate', response: 'approved' }); return n.classification === 'iterate' && n.source === 'agent'; })());
+for (const response of [undefined, null, true, ['approved'], '', 'not approved', 'defer', 'approved but fix it', 'approved?', 'next']) {
+  const n = normalizeReviewEntries({ leaf_id: 'I.1', classification: 'approved', evidence: 'approved', response });
+  check(`agent approval requires explicit response: ${JSON.stringify(response)}`, n.ok === false);
+}
 
 // ---------------------------------------------------------------------------
 // 7. applyReviewResponse — transitions (hard rule 8)
@@ -163,6 +175,7 @@ console.log('applyReviewResponse');
   check('approved → ok', r.ok === true && r.classification === 'approved');
   check('approved → status done (persisted)', leafStatus(projectDir, 'I.1') === 'done');
   check('approved → transitioned', r.transitioned === true);
+  check('approved → evidence is the reply', r.evidence === 'approved, ship it');
   check('approved → recursive-close hint', /recursive close/.test(r.text));
   cleanup(tmpRoot);
 }
@@ -191,13 +204,18 @@ console.log('applyReviewResponse');
   check('ambiguous → no transition (hard rule 8)', r.classification === 'ambiguous' && r.transitioned === false);
   check('ambiguous → status unchanged (awaiting-review)', leafStatus(projectDir, 'I.1') === 'awaiting-review');
   check('ambiguous → numbered clarifying prompt', /\(1\) approve as-is/.test(r.text) && /\(2\) describe the change/.test(r.text));
+  const before = readPlan(projectDir);
+  for (const response of ['not approved', "don't ship it", "what's next?", 'I would approve']) {
+    const result = applyReviewResponse(projectDir, { leaf_id: 'I.1', response });
+    check(`no transition for "${response}"`, result.transitioned === false && readPlan(projectDir) === before);
+  }
   cleanup(tmpRoot);
 }
 {
   const { projectDir, tmpRoot } = makeTempProject('agent-auth');
   writePlan(projectDir, FIXTURE);
   // agent says iterate even though raw text reads like approval → agent wins, no promotion
-  const r = applyReviewResponse(projectDir, { leaf_id: 'I.1', classification: 'iterate', response: 'looks good' });
+  const r = applyReviewResponse(projectDir, { leaf_id: 'I.1', classification: 'iterate', response: 'approved' });
   check('agent-authoritative iterate (not done)', leafStatus(projectDir, 'I.1') === 'in-progress');
   cleanup(tmpRoot);
 }
@@ -221,8 +239,13 @@ check('invalid dir', runReview(null, {}).reason === 'invalid-project-dir');
   check('runReview plan', runReview(projectDir, { mode: 'plan', leafId: 'I.1' }).mode === 'review-plan');
   const viaPlan = ovdPlan.runGo({ projectDir, subcommand: 'review', text: 'I.1' }, process.env);
   check('runGo review plan', viaPlan.ok === true && viaPlan.mode === 'review-plan');
-  const viaCommit = ovdPlan.runGo({ projectDir, subcommand: 'review', text: 'I.1', entriesJson: JSON.stringify({ leaf_id: 'I.1', classification: 'approved' }) }, process.env);
+  const before = readPlan(projectDir);
+  const submit = (fields) => ovdPlan.runGo({ projectDir, subcommand: 'review', text: 'I.1', entriesJson: JSON.stringify({ leaf_id: 'I.1', classification: 'approved', ...fields }) }, process.env);
+  check('runGo rejects bare approval label', !submit({}).ok && readPlan(projectDir) === before);
+  check('runGo rejects contradictory label', !submit({ response: 'not approved', evidence: 'approved' }).ok && readPlan(projectDir) === before);
+  const viaCommit = submit({ response: 'Approved!', evidence: 'agent summary' });
   check('runGo review commit', viaCommit.ok === true && viaCommit.mode === 'review-commit' && viaCommit.classification === 'approved');
+  check('matching agent approval uses response as evidence', viaCommit.source === 'agent' && viaCommit.evidence === 'Approved!' && leafStatus(projectDir, 'I.1') === 'done');
   const badJson = ovdPlan.runGo({ projectDir, subcommand: 'review', text: 'I.1', entriesJson: '{bad' }, process.env);
   check('runGo review bad JSON guard', badJson.ok === false && /not valid JSON/.test(badJson.reason));
   cleanup(tmpRoot);

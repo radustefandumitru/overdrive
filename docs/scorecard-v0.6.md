@@ -15,7 +15,7 @@ Do not claim Overdrive improves outputs from this file until the table contains 
 
 ## Summary
 
-- Scored cases: 0/23
+- Scored cases: 0/22
 - Routed wins: 0
 - Ties: 0
 - Routed losses: 0
@@ -24,29 +24,28 @@ Do not claim Overdrive improves outputs from this file until the table contains 
 
 | Case | Category | Expected Skills | Model | Control | Routed | Delta | Notes |
 |---|---|---|---|---:|---:|---:|---|
-| premium-frontend-landing-page | frontend-design | design-taste-frontend, emil-design-eng, playwright-cli |  |  |  |  |  |
-| fluid-mobile-drawer | motion | fluid-animations, emil-design-eng |  |  |  |  |  |
-| web-popover-animation-polish | motion | emil-animation-polish, emil-design-eng |  |  |  |  |  |
-| multi-file-refactor | planning | planning-first, clarify-and-plan |  |  |  |  |  |
-| ambiguous-app-feature | planning | clarify-and-plan, app-onboarding-questionnaire |  |  |  |  |  |
-| security-review-pr | security | security-review |  |  |  |  |  |
-| recent-react-sentiment | research | last30days |  |  |  |  |  |
-| jack-scroll-site-build | premium-sites | jack-premium-site-system, jack-scroll-3d-sites, jack-seo-launch-audit |  |  |  |  |  |
-| scroll-asset-prompts | premium-sites | jack-scroll-asset-prompts, banana |  |  |  |  |  |
-| launch-readiness-saas | launch | pre-launch-checklist, security-review |  |  |  |  |  |
-| human-launch-email | marketing-copy | emails, copywriting, stop-slop |  |  |  |  |  |
-| json-canvas-map | knowledge-work | json-canvas |  |  |  |  |  |
-| mcp-server-build | agent-infra | mcp-builder, modern-web-guidance |  |  |  |  |  |
-| slack-gif | media | slack-gif-creator |  |  |  |  |  |
-| complex-product-redesign-with-workflow | multi-phase | clarify-and-plan, planning-first, design-taste-frontend, emil-design-eng, security-review, playwright-cli |  |  |  |  |  |
-| react-doctor-code-quality | react | react-doctor |  |  |  |  |  |
-| architecture-pressure-test | planning | what-should-i-consider, security-review |  |  |  |  |  |
-| media-download-mp3 | utility | media-download |  |  |  |  |  |
-| layers-product-orientation | product-design | layers-intro, layers-orient |  |  |  |  |  |
-| layers-conceptual-model | product-design | layers-intro, layers-conceptual-model |  |  |  |  |  |
-| liquid-glass-web-progressive-enhancement | frontend | liquid-glass-web, emil-animation-polish, playwright-cli |  |  |  |  |  |
-| convert-local-docs-to-markdown | knowledge-work | convert-to-markdown |  |  |  |  |  |
-| reddit-community-sentiment | research | reddit-research, last30days |  |  |  |  |  |
+| direct-typo | direct |  |  |  |  |  |  |
+| direct-cart | direct |  |  |  |  |  |  |
+| direct-review | direct |  |  |  |  |  |  |
+| direct-clarify | direct |  |  |  |  |  |  |
+| focused-skill-router | selection | skill-router |  |  |  |  |  |
+| focused-security-review | security | security-review |  |  |  |  |  |
+| focused-liquid-glass-web | design | liquid-glass-web |  |  |  |  |  |
+| focused-pretext | layout | pretext |  |  |  |  |  |
+| focused-convert-to-markdown | documents | convert-to-markdown |  |  |  |  |  |
+| focused-chrome-extensions | platform | chrome-extensions |  |  |  |  |  |
+| focused-mcp-builder | integration | mcp-builder |  |  |  |  |  |
+| focused-webapp-testing | browser | webapp-testing |  |  |  |  |  |
+| choice-critique | design | impeccable |  |  |  |  |  |
+| choice-redesign | design | redesign-existing-projects |  |  |  |  |  |
+| choice-motion | design | emil-animation-polish |  |  |  |  |  |
+| choice-site-inspection | sites | design-extract |  |  |  |  |  |
+| choice-search | search | seo-audit |  |  |  |  |  |
+| choice-conversion | conversion | cro |  |  |  |  |  |
+| choice-claim | writing | fact-checker |  |  |  |  |  |
+| choice-api | agents | claude-api |  |  |  |  |  |
+| choice-art | creative | algorithmic-art |  |  |  |  |  |
+| choice-docs | engineering | documentation-and-adrs |  |  |  |  |  |
 
 ## Raw Results Schema
 

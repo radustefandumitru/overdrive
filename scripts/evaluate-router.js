@@ -68,11 +68,12 @@ const categoryCounts = new Map();
 
 for (const testCase of benchmark.cases || []) {
   check(`case ${testCase.id} has prompt`, Boolean(testCase.prompt));
-  check(`case ${testCase.id} has expectedSkills`, Array.isArray(testCase.expectedSkills) && testCase.expectedSkills.length > 0);
+  check(`case ${testCase.id} has expectedSkills`, Array.isArray(testCase.expectedSkills) && (testCase.category === 'direct' ? testCase.expectedSkills.length === 0 : testCase.expectedSkills.length > 0));
   check(`case ${testCase.id} has controlPrompt`, Boolean(testCase.controlPrompt));
   check(`case ${testCase.id} has routedPrompt`, Boolean(testCase.routedPrompt));
   check(`case ${testCase.id} has at least three rubric items`, Array.isArray(testCase.rubric) && testCase.rubric.length >= 3);
-  check(`case ${testCase.id} routed prompt actually invokes skill-router`, /skill-router/i.test(testCase.routedPrompt || ''));
+  if (testCase.category === 'direct') check(`case ${testCase.id} uses identical unprimed prompts`, testCase.routedPrompt === testCase.prompt && testCase.controlPrompt === testCase.prompt && !/skill-router/i.test(testCase.prompt));
+  else check(`case ${testCase.id} routed prompt actually invokes skill-router`, /skill-router/i.test(testCase.routedPrompt || ''));
 
   if (testCase.category) {
     categoryCounts.set(testCase.category, (categoryCounts.get(testCase.category) || 0) + 1);
@@ -92,6 +93,7 @@ for (const testCase of benchmark.cases || []) {
   );
 }
 
+check('direct-work controls present', categoryCounts.get('direct') >= 4);
 check('benchmark covers at least six task categories', categoryCounts.size >= 6, `found ${categoryCounts.size}`);
 
 const coveragePercent = totalExpected === 0 ? 0 : Math.round((totalMatched / totalExpected) * 100);
@@ -105,4 +107,4 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log(`Router benchmark validation passed (${passed} checks).`);
+console.log(`Router fixture validation passed (${passed} checks).`);

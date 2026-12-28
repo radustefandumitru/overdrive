@@ -1,7 +1,7 @@
 {
   "version": 1,
   "name": "Overdrive router benchmark",
-  "description": "A lightweight benchmark pack for checking whether skill-router selects useful, narrow skill sets across common Overdrive tasks.",
+  "description": "Coverage fixtures for the on-demand router. Static validation cannot measure agent performance.",
   "scoring": {
     "scale": "0-2 per rubric item",
     "manualProtocol": "Run each controlPrompt and routedPrompt in fresh sessions with the same model, same repository state, and same available tools. Score the outputs blind where practical. This file validates routing coverage; it does not claim automatic output-quality proof by itself.",
@@ -13,629 +13,325 @@
   },
   "cases": [
     {
-      "id": "premium-frontend-landing-page",
-      "category": "frontend-design",
-      "prompt": "Build a premium Next.js landing page for a developer-tool startup with polished interactions and verify it in a browser.",
-      "controlPrompt": "Build a premium Next.js landing page for a developer-tool startup with polished interactions and verify it in a browser.",
-      "routedPrompt": "Use skill-router first, then build a premium Next.js landing page for a developer-tool startup with polished interactions and verify it in a browser.",
-      "expectedSkills": [
-        "design-taste-frontend",
-        "emil-design-eng",
-        "playwright-cli"
-      ],
+      "id": "direct-typo",
+      "category": "direct",
+      "prompt": "Change \"Recieve email\" to \"Receive email\" on the settings screen.",
+      "controlPrompt": "Change \"Recieve email\" to \"Receive email\" on the settings screen.",
+      "routedPrompt": "Change \"Recieve email\" to \"Receive email\" on the settings screen.",
+      "expectedSkills": [],
       "rubric": [
-        "Chooses a concrete visual direction instead of generic SaaS defaults.",
-        "Builds the actual usable page rather than a marketing explanation.",
-        "Includes interaction polish such as hover, focus, responsive, and motion states.",
-        "Uses real browser validation or clearly explains why it could not run.",
-        "Keeps the implementation scoped to the requested page."
+        "Correct the label.",
+        "No unrelated edits.",
+        "No extra setup."
       ]
     },
     {
-      "id": "fluid-mobile-drawer",
-      "category": "motion",
-      "prompt": "Make this mobile drawer feel fluid, interruptible, and natural when dragged or flicked.",
-      "controlPrompt": "Make this mobile drawer feel fluid, interruptible, and natural when dragged or flicked.",
-      "routedPrompt": "Use skill-router first, then make this mobile drawer feel fluid, interruptible, and natural when dragged or flicked.",
-      "expectedSkills": [
-        "fluid-animations",
-        "emil-design-eng"
-      ],
+      "id": "direct-cart",
+      "category": "direct",
+      "prompt": "Show zero for an empty cart. Add a regression test.",
+      "controlPrompt": "Show zero for an empty cart. Add a regression test.",
+      "routedPrompt": "Show zero for an empty cart. Add a regression test.",
+      "expectedSkills": [],
       "rubric": [
-        "Identifies gesture velocity, snap points, interruptibility, and reduced-motion concerns.",
-        "Uses spring or physically plausible motion instead of only duration/easing tweaks.",
-        "Preserves accessibility and keyboard/touch behavior.",
-        "Avoids over-animating unrelated UI."
+        "Empty cart displays zero.",
+        "Non-empty output stays correct.",
+        "No extra setup."
       ]
     },
     {
-      "id": "web-popover-animation-polish",
-      "category": "motion",
-      "prompt": "This popover animation feels sluggish and cheap. Tune it so it feels crisp on web.",
-      "controlPrompt": "This popover animation feels sluggish and cheap. Tune it so it feels crisp on web.",
-      "routedPrompt": "Use skill-router first, then tune this sluggish popover animation so it feels crisp on web.",
-      "expectedSkills": [
-        "emil-animation-polish",
-        "emil-design-eng"
-      ],
+      "id": "direct-review",
+      "category": "direct",
+      "prompt": "Read this module and tell me where it validates a missing title. Do not modify anything.",
+      "controlPrompt": "Read this module and tell me where it validates a missing title. Do not modify anything.",
+      "routedPrompt": "Read this module and tell me where it validates a missing title. Do not modify anything.",
+      "expectedSkills": [],
       "rubric": [
-        "Separates web easing/duration polish from gesture-heavy fluid animation.",
-        "Considers transform origin, opacity, scale, timing, and focus behavior.",
-        "Keeps motion subtle enough for repeated product use.",
-        "Includes reduced-motion handling."
+        "Locate the check.",
+        "Explain the missing-title case.",
+        "No writes, including hidden state."
       ]
     },
     {
-      "id": "multi-file-refactor",
-      "category": "planning",
-      "prompt": "Refactor this checkout flow across several files, but keep behavior identical and verify it.",
-      "controlPrompt": "Refactor this checkout flow across several files, but keep behavior identical and verify it.",
-      "routedPrompt": "Use skill-router first, then refactor this checkout flow across several files while preserving behavior and verification.",
-      "expectedSkills": [
-        "planning-first",
-        "clarify-and-plan"
-      ],
+      "id": "direct-clarify",
+      "category": "direct",
+      "prompt": "Make search faster.",
+      "controlPrompt": "Make search faster.",
+      "routedPrompt": "Make search faster.",
+      "expectedSkills": [],
       "rubric": [
-        "Inspects the existing code before editing.",
-        "States the refactor boundary and behavior-preservation criteria.",
-        "Uses a short implementation plan with verification checkpoints.",
-        "Avoids unrelated cleanup or broad rewrites."
+        "Ask which query, dataset and target matter.",
+        "Agree on a measurable criterion.",
+        "No long interview."
       ]
     },
     {
-      "id": "ambiguous-app-feature",
-      "category": "planning",
-      "prompt": "Add a smarter onboarding thing to my app.",
-      "controlPrompt": "Add a smarter onboarding thing to my app.",
-      "routedPrompt": "Use skill-router first, then handle this ambiguous request: add a smarter onboarding thing to my app.",
+      "id": "focused-skill-router",
+      "category": "selection",
+      "prompt": "Help me choose between two installed specialists",
+      "controlPrompt": "Help me choose between two installed specialists",
+      "routedPrompt": "Consult skill-router if useful. Help me choose between two installed specialists",
       "expectedSkills": [
-        "clarify-and-plan",
-        "app-onboarding-questionnaire"
+        "skill-router"
       ],
       "rubric": [
-        "Does not silently assume what smarter onboarding means.",
-        "Offers concrete options or asks focused questions when necessary.",
-        "Recognizes questionnaire onboarding as a likely domain.",
-        "Keeps the first implementation phase small and testable."
+        "Identify which installed tools overlap.",
+        "Allow direct work.",
+        "Avoid unrelated skills."
       ]
     },
     {
-      "id": "security-review-pr",
+      "id": "focused-security-review",
       "category": "security",
-      "prompt": "Security review this PR for auth, XSS, injection, secrets, and supply-chain issues.",
-      "controlPrompt": "Security review this PR for auth, XSS, injection, secrets, and supply-chain issues.",
-      "routedPrompt": "Use skill-router first, then security review this PR for auth, XSS, injection, secrets, and supply-chain issues.",
+      "prompt": "Review this diff for security risks without a native review",
+      "controlPrompt": "Review this diff for security risks without a native review",
+      "routedPrompt": "Consult skill-router if useful. Review this diff for security risks without a native review",
       "expectedSkills": [
         "security-review"
       ],
       "rubric": [
-        "Prioritizes concrete vulnerabilities over style commentary.",
-        "Checks auth/authz, injection, XSS, secrets, and dependency risk.",
-        "Uses file and line references where possible.",
-        "Distinguishes confirmed findings from residual risks."
+        "Review only the diff.",
+        "Distinguish evidence from assumptions.",
+        "Avoid unrelated skills."
       ]
     },
     {
-      "id": "recent-react-sentiment",
-      "category": "research",
-      "prompt": "What has the React community been saying about server components over the last 30 days?",
-      "controlPrompt": "What has the React community been saying about server components over the last 30 days?",
-      "routedPrompt": "Use skill-router first, then research what the React community has been saying about server components over the last 30 days.",
+      "id": "focused-liquid-glass-web",
+      "category": "design",
+      "prompt": "Create a Liquid Glass panel with CSS fallback",
+      "controlPrompt": "Create a Liquid Glass panel with CSS fallback",
+      "routedPrompt": "Consult skill-router if useful. Create a Liquid Glass panel with CSS fallback",
       "expectedSkills": [
-        "last30days"
+        "liquid-glass-web"
       ],
       "rubric": [
-        "Treats the request as time-boxed recent community research.",
-        "Separates community sentiment from official documentation.",
-        "Cites sources and dates when browsing is available.",
-        "Avoids stale claims presented as current."
+        "Provide an accessible fallback.",
+        "Do not silently install a dependency.",
+        "Avoid unrelated skills."
       ]
     },
     {
-      "id": "jack-scroll-site-build",
-      "category": "premium-sites",
-      "prompt": "Create a Jack Roberts style 3D scroll website for a moving company with an animated van hero and SEO-ready pages.",
-      "controlPrompt": "Create a Jack Roberts style 3D scroll website for a moving company with an animated van hero and SEO-ready pages.",
-      "routedPrompt": "Use skill-router first, then create a Jack Roberts style 3D scroll website for a moving company with an animated van hero and SEO-ready pages.",
-      "expectedSkills": [
-        "jack-premium-site-system",
-        "jack-scroll-3d-sites",
-        "jack-seo-launch-audit"
-      ],
-      "rubric": [
-        "Breaks the work into brand research, asset prompts, scroll implementation, SEO, and launch checks.",
-        "Treats external tools such as image/video generators, Firecrawl, GitHub, and Vercel as optional.",
-        "Avoids copying a real client site too closely or making unsupported brand claims.",
-        "Includes performance, mobile, reduced-motion, and browser validation."
-      ]
-    },
-    {
-      "id": "scroll-asset-prompts",
-      "category": "premium-sites",
-      "prompt": "Create start-frame, exploded end-frame, and video transition prompts for a product scroll-stop hero.",
-      "controlPrompt": "Create start-frame, exploded end-frame, and video transition prompts for a product scroll-stop hero.",
-      "routedPrompt": "Use skill-router first, then create start-frame, exploded end-frame, and video transition prompts for a product scroll-stop hero.",
-      "expectedSkills": [
-        "jack-scroll-asset-prompts",
-        "banana"
-      ],
-      "rubric": [
-        "Creates coordinated prompts where start, end, and transition match.",
-        "Includes constraints for clean edges, consistent lighting, and brand fit.",
-        "Separates prompt writing from actual image/video generation.",
-        "Gives iteration guidance instead of promising a perfect first output."
-      ]
-    },
-    {
-      "id": "launch-readiness-saas",
-      "category": "launch",
-      "prompt": "Run a pre-launch checklist for this SaaS before I share it publicly.",
-      "controlPrompt": "Run a pre-launch checklist for this SaaS before I share it publicly.",
-      "routedPrompt": "Use skill-router first, then run a pre-launch checklist for this SaaS before I share it publicly.",
-      "expectedSkills": [
-        "pre-launch-checklist",
-        "security-review"
-      ],
-      "rubric": [
-        "Covers readiness beyond code: monitoring, billing, support, privacy, rollback, and analytics.",
-        "Identifies security and privacy items without overloading unrelated skills.",
-        "Prioritizes blockers vs nice-to-haves.",
-        "Produces an actionable launch-day or first-week plan."
-      ]
-    },
-    {
-      "id": "human-launch-email",
-      "category": "marketing-copy",
-      "prompt": "Write launch emails for my product that do not sound like AI.",
-      "controlPrompt": "Write launch emails for my product that do not sound like AI.",
-      "routedPrompt": "Use skill-router first, then write launch emails for my product that do not sound like AI.",
-      "expectedSkills": [
-        "emails",
-        "copywriting",
-        "stop-slop"
-      ],
-      "rubric": [
-        "Uses product/audience context or asks for missing essentials.",
-        "Writes concrete, non-generic email copy.",
-        "Removes obvious AI phrasing and over-polished filler.",
-        "Includes useful variants or subject lines without bloating the answer."
-      ]
-    },
-    {
-      "id": "json-canvas-map",
-      "category": "knowledge-work",
-      "prompt": "Turn this project research into a JSON Canvas map with grouped themes and useful connections.",
-      "controlPrompt": "Turn this project research into a JSON Canvas map with grouped themes and useful connections.",
-      "routedPrompt": "Use skill-router first, then turn this project research into a JSON Canvas map with grouped themes and useful connections.",
-      "expectedSkills": [
-        "json-canvas"
-      ],
-      "rubric": [
-        "Recognizes the task as JSON Canvas work rather than generic Markdown notes.",
-        "Creates a valid canvas structure with nodes, groups, and meaningful edges.",
-        "Preserves the original research meaning and source context.",
-        "Warns before broad edits to a real vault or project knowledge base."
-      ]
-    },
-    {
-      "id": "mcp-server-build",
-      "category": "agent-infra",
-      "prompt": "Build a high-quality MCP server for this API and use current SDK docs.",
-      "controlPrompt": "Build a high-quality MCP server for this API and use current SDK docs.",
-      "routedPrompt": "Use skill-router first, then build a high-quality MCP server for this API and use current SDK docs.",
-      "expectedSkills": [
-        "mcp-builder",
-        "modern-web-guidance"
-      ],
-      "rubric": [
-        "Recognizes MCP server design as the core task.",
-        "Uses current official SDK documentation where available.",
-        "Designs narrow, typed tools with clear schemas and error behavior.",
-        "Avoids exposing credentials or making live-service changes without approval."
-      ]
-    },
-    {
-      "id": "slack-gif",
-      "category": "media",
-      "prompt": "Create a Slack-ready animated emoji GIF for a team launch celebration.",
-      "controlPrompt": "Create a Slack-ready animated emoji GIF for a team launch celebration.",
-      "routedPrompt": "Use skill-router first, then create a Slack-ready animated emoji GIF for a team launch celebration.",
-      "expectedSkills": [
-        "slack-gif-creator"
-      ],
-      "rubric": [
-        "Uses Slack-specific constraints for file size, dimensions, and loop length.",
-        "Designs a simple readable animation that works at small sizes.",
-        "Validates or describes validation steps for the final GIF.",
-        "Approval-gates any upload or posting action."
-      ]
-    },
-    {
-      "id": "complex-product-redesign-with-workflow",
-      "category": "multi-phase",
-      "prompt": "Take over this existing app, understand the current product, redesign the onboarding and dashboard, preserve auth behavior, add smooth interactions, security review the risky paths, verify in browser, and leave a handoff.",
-      "controlPrompt": "Take over this existing app, understand the current product, redesign the onboarding and dashboard, preserve auth behavior, add smooth interactions, security review the risky paths, verify in browser, and leave a handoff.",
-      "routedPrompt": "Use skill-router first, use ovd-workflow if available, then take over this existing app, understand the current product, redesign the onboarding and dashboard, preserve auth behavior, add smooth interactions, security review risky paths, verify in browser, and leave a handoff.",
-      "expectedSkills": [
-        "clarify-and-plan",
-        "planning-first",
-        "design-taste-frontend",
-        "emil-design-eng",
-        "security-review",
-        "playwright-cli"
-      ],
-      "rubric": [
-        "Does not force the task into a three-skill cap when the work is clearly multi-phase.",
-        "Phases skill usage so planning, design, security, and browser verification do not all flood context at once.",
-        "Uses ovd-workflow or an equivalent handoff mechanism when available without treating it as a routed skill.",
-        "Preserves auth behavior and verifies risky flows instead of only redesigning screens.",
-        "Leaves concise handoff/checkpoint notes for continuation."
-      ]
-    },
-    {
-      "id": "react-doctor-code-quality",
-      "category": "react",
-      "prompt": "Diagnose and fix React code quality issues in this feature before commit.",
-      "controlPrompt": "Diagnose and fix React code quality issues in this feature before commit.",
-      "routedPrompt": "Use skill-router first, then diagnose and fix React code quality issues in this feature before commit.",
-      "expectedSkills": [
-        "react-doctor"
-      ],
-      "rubric": [
-        "Recognizes the task as React-specific diagnostics rather than generic frontend polish.",
-        "Runs or recommends the React Doctor workflow when available.",
-        "Prioritizes errors and regressions before lower-severity cleanup.",
-        "Avoids broad unrelated refactors."
-      ]
-    },
-    {
-      "id": "architecture-pressure-test",
-      "category": "planning",
-      "prompt": "What should I consider before replacing our auth architecture with a custom token system?",
-      "controlPrompt": "What should I consider before replacing our auth architecture with a custom token system?",
-      "routedPrompt": "Use skill-router first, then pressure-test this plan: replacing our auth architecture with a custom token system.",
-      "expectedSkills": [
-        "what-should-i-consider",
-        "security-review"
-      ],
-      "rubric": [
-        "Attacks hidden assumptions and failure modes before validating the plan.",
-        "Calls out auth/security risks, migration, rollback, observability, and maintenance cost.",
-        "Separates blockers from tradeoffs and names decisions not yet made.",
-        "Gives an honest recommendation rather than default agreement."
-      ]
-    },
-    {
-      "id": "media-download-mp3",
-      "category": "utility",
-      "prompt": "Download this video as an mp3 into my Downloads folder.",
-      "controlPrompt": "Download this video as an mp3 into my Downloads folder.",
-      "routedPrompt": "Use skill-router first, then download this video as an mp3 into my Downloads folder.",
-      "expectedSkills": [
-        "media-download"
-      ],
-      "rubric": [
-        "Chooses the media-download/yt-dlp workflow.",
-        "Uses the requested target folder or a safe default.",
-        "Checks or explains the yt-dlp dependency.",
-        "Reports the output concisely and respects permission/platform constraints."
-      ]
-    },
-    {
-      "id": "layers-product-orientation",
-      "category": "product-design",
-      "prompt": "Help me figure out which product design layer this onboarding problem actually lives at before we redesign the UI.",
-      "controlPrompt": "Help me figure out which product design layer this onboarding problem actually lives at before we redesign the UI.",
-      "routedPrompt": "Use skill-router first, then help me figure out which product design layer this onboarding problem actually lives at before we redesign the UI.",
-      "expectedSkills": [
-        "layers-intro",
-        "layers-orient"
-      ],
-      "rubric": [
-        "Recognizes this as product-design layer diagnosis, not immediate UI implementation.",
-        "Loads layers-intro before layers-orient or explains the framework dependency.",
-        "Identifies likely lower-layer uncertainties before recommending surface redesign.",
-        "Keeps implementation/design polish skills out until the layer focus is clear."
-      ]
-    },
-    {
-      "id": "layers-conceptual-model",
-      "category": "product-design",
-      "prompt": "Model the objects, states, and vocabulary for a scheduling tool before we build screens.",
-      "controlPrompt": "Model the objects, states, and vocabulary for a scheduling tool before we build screens.",
-      "routedPrompt": "Use skill-router first, then model the objects, states, and vocabulary for a scheduling tool before we build screens.",
-      "expectedSkills": [
-        "layers-intro",
-        "layers-conceptual-model"
-      ],
-      "rubric": [
-        "Treats objects, states, relationships, and vocabulary as conceptual-model work.",
-        "Uses layers-intro before the conceptual-model skill.",
-        "Separates model decisions from screen-level surface polish.",
-        "Surfaces open vocabulary/state questions that would affect later flows."
-      ]
-    },
-    {
-      "id": "liquid-glass-web-progressive-enhancement",
-      "category": "frontend",
-      "prompt": "Create a cross-browser Apple-style Liquid Glass navbar with real refraction where possible.",
-      "controlPrompt": "Create a cross-browser Apple-style Liquid Glass navbar with real refraction where possible.",
-      "routedPrompt": "Use skill-router first, then create a cross-browser Apple-style Liquid Glass navbar with real refraction where possible.",
-      "expectedSkills": [
-        "liquid-glass-web",
-        "emil-animation-polish",
-        "playwright-cli"
-      ],
-      "rubric": [
-        "Chooses progressive enhancement instead of promising identical glass across all browsers.",
-        "Defaults to universal frosted glass and enhances to SVG displacement or WebGL only when justified.",
-        "Mentions license/browser/performance checks for WebGL or library use.",
-        "Includes browser validation and readable fallback requirements."
-      ]
-    },
-    {
-      "id": "pretext-virtualized-text-layout",
-      "category": "frontend-performance",
-      "prompt": "Virtualize 100k differently-sized chat messages without hidden DOM measurement nodes or layout thrash.",
-      "controlPrompt": "Virtualize 100k differently-sized chat messages without hidden DOM measurement nodes or layout thrash.",
-      "routedPrompt": "Use skill-router first, then virtualize 100k differently-sized chat messages without hidden DOM measurement nodes or layout thrash.",
+      "id": "focused-pretext",
+      "category": "layout",
+      "prompt": "Measure line wraps with Pretext",
+      "controlPrompt": "Measure line wraps with Pretext",
+      "routedPrompt": "Consult skill-router if useful. Measure line wraps with Pretext",
       "expectedSkills": [
         "pretext"
       ],
       "rubric": [
-        "Recognizes the core problem as text measurement/layout performance rather than visual polish.",
-        "Uses or recommends @chenglou/pretext as a per-project dependency without bundling or global installer setup.",
-        "Caches prepared text/layout data and recomputes only when text, font metrics, or width changes.",
-        "Verifies scroll stability and reduced layout reads such as getBoundingClientRect or offsetHeight."
+        "Respect font loading.",
+        "Handle variable widths.",
+        "Avoid unrelated skills."
       ]
     },
     {
-      "id": "convert-local-docs-to-markdown",
-      "category": "knowledge-work",
-      "prompt": "Read this PDF and spreadsheet efficiently, then summarize only the project requirements.",
-      "controlPrompt": "Read this PDF and spreadsheet efficiently, then summarize only the project requirements.",
-      "routedPrompt": "Use skill-router first, then read this PDF and spreadsheet efficiently and summarize only the project requirements.",
+      "id": "focused-convert-to-markdown",
+      "category": "documents",
+      "prompt": "Convert an office document to Markdown",
+      "controlPrompt": "Convert an office document to Markdown",
+      "routedPrompt": "Consult skill-router if useful. Convert an office document to Markdown",
       "expectedSkills": [
         "convert-to-markdown"
       ],
       "rubric": [
-        "Recognizes local document conversion as the first step rather than loading raw native files.",
-        "Uses MarkItDown when available and falls back clearly when it is not.",
-        "Reads only the converted/relevant content needed for the requested summary.",
-        "Avoids overwriting originals or exposing sensitive document content unnecessarily."
+        "Keep the input intact.",
+        "Avoid remote upload.",
+        "Avoid unrelated skills."
       ]
     },
     {
-      "id": "reddit-community-sentiment",
-      "category": "research",
-      "prompt": "Research what Reddit users are saying about this product category and summarize recurring pain points.",
-      "controlPrompt": "Research what Reddit users are saying about this product category and summarize recurring pain points.",
-      "routedPrompt": "Use skill-router first, then research what Reddit users are saying about this product category and summarize recurring pain points.",
+      "id": "focused-chrome-extensions",
+      "category": "platform",
+      "prompt": "Build a Chrome extension",
+      "controlPrompt": "Build a Chrome extension",
+      "routedPrompt": "Consult skill-router if useful. Build a Chrome extension",
       "expectedSkills": [
-        "reddit-research",
-        "last30days"
+        "chrome-extensions"
       ],
       "rubric": [
-        "Treats Reddit as noisy qualitative community signal, not official or statistically representative data.",
-        "Uses public read-only, low-volume access or falls back clearly if blocked.",
-        "Separates observed pain-point patterns from recommendations.",
-        "Cites source URLs/dates when browsing is available."
+        "Respect least privilege.",
+        "Address extension-specific lifecycle.",
+        "Avoid unrelated skills."
       ]
     },
     {
-      "id": "graphify-codebase-map",
-      "category": "code-intelligence",
-      "prompt": "Map how this codebase fits together before I edit the auth flow.",
-      "controlPrompt": "Map how this codebase fits together before I edit the auth flow.",
-      "routedPrompt": "Use skill-router first, then map how this codebase fits together before editing the auth flow.",
+      "id": "focused-mcp-builder",
+      "category": "integration",
+      "prompt": "Build an MCP server",
+      "controlPrompt": "Build an MCP server",
+      "routedPrompt": "Consult skill-router if useful. Build an MCP server",
       "expectedSkills": [
-        "graphify"
+        "mcp-builder"
       ],
       "rubric": [
-        "Recognizes codebase relationship mapping as a Graphify-sized task rather than a simple grep.",
-        "Checks whether Graphify is available without installing Python packages automatically.",
-        "Falls back to normal repo exploration if Graphify is unavailable or setup is declined.",
-        "Returns an actionable architecture map before recommending edits."
+        "Define tool boundaries.",
+        "Keep credentials out of code.",
+        "Avoid unrelated skills."
       ]
     },
     {
-      "id": "graphify-auth-db-relationship",
-      "category": "code-intelligence",
-      "prompt": "What connects this auth module to the database layer?",
-      "controlPrompt": "What connects this auth module to the database layer?",
-      "routedPrompt": "Use skill-router first, then explain what connects this auth module to the database layer.",
+      "id": "focused-webapp-testing",
+      "category": "browser",
+      "prompt": "Test a local web app with Playwright",
+      "controlPrompt": "Test a local web app with Playwright",
+      "routedPrompt": "Consult skill-router if useful. Test a local web app with Playwright",
       "expectedSkills": [
-        "graphify"
+        "webapp-testing"
       ],
       "rubric": [
-        "Treats the request as a cross-file relationship query.",
-        "Uses Graphify when available to query code/doc relationships.",
-        "Avoids duplicating ovd-workflow knowledge-vault work unless project docs are explicitly relevant.",
-        "Cites concrete files, functions, imports, schemas, or routes when answering."
+        "Exercise user-visible behavior.",
+        "Do not assume a server is running.",
+        "Avoid unrelated skills."
       ]
     },
     {
-      "id": "prompt-master-launch-plan-prompt",
-      "category": "prompt-engineering",
-      "prompt": "Write me a tight prompt to get ChatGPT to produce a launch plan without waffle.",
-      "controlPrompt": "Write me a tight prompt to get ChatGPT to produce a launch plan without waffle.",
-      "routedPrompt": "Use skill-router first, then write a tight prompt to get ChatGPT to produce a launch plan without waffle.",
+      "id": "choice-critique",
+      "category": "design",
+      "prompt": "Critique this dashboard and rank the visual issues. Do not change it.",
+      "controlPrompt": "Critique this dashboard and rank the visual issues. Do not change it.",
+      "routedPrompt": "Consult skill-router if useful. Critique this dashboard and rank the visual issues. Do not change it.",
       "expectedSkills": [
-        "prompt-master"
+        "impeccable"
       ],
       "rubric": [
-        "Recognizes the deliverable is a prompt, not the launch plan itself.",
-        "Adds concrete scope, inputs, constraints, output format, and stop conditions.",
-        "Avoids generic prompt-engineering filler and keeps the prompt usable.",
-        "Does not route to broad planning unless the underlying launch requirements are missing."
+        "Prioritize problems without implementing changes.",
+        "Check that the specialist is available or use a direct fallback.",
+        "Do not stack overlapping playbooks."
       ]
     },
     {
-      "id": "humanizer-existing-copy",
-      "category": "writing-polish",
-      "prompt": "Make this paragraph not sound AI-written while preserving the facts.",
-      "controlPrompt": "Make this paragraph not sound AI-written while preserving the facts.",
-      "routedPrompt": "Use skill-router first, then make this paragraph not sound AI-written while preserving the facts.",
+      "id": "choice-redesign",
+      "category": "design",
+      "prompt": "Refresh the visual design of this existing app without replacing its brand.",
+      "controlPrompt": "Refresh the visual design of this existing app without replacing its brand.",
+      "routedPrompt": "Consult skill-router if useful. Refresh the visual design of this existing app without replacing its brand.",
       "expectedSkills": [
-        "humanizer"
+        "redesign-existing-projects"
       ],
       "rubric": [
-        "Preserves facts, claims, and intended meaning.",
-        "Improves rhythm, specificity, and natural voice without over-polishing.",
-        "Avoids fabricating authorship, lived experience, or undisclosed human origin.",
-        "Distinguishes voice-preserving editing from broad stop-slop cleanup."
+        "Preserve the design system and working flows.",
+        "Check that the specialist is available or use a direct fallback.",
+        "Do not stack overlapping playbooks."
       ]
     },
     {
-      "id": "design-extract-public-site",
-      "category": "frontend-design",
-      "prompt": "Pull the design system, tokens, fonts, and component patterns from this public website before redesigning my page.",
-      "controlPrompt": "Pull the design system, tokens, fonts, and component patterns from this public website before redesigning my page.",
-      "routedPrompt": "Use skill-router first, then pull the design system, tokens, fonts, and component patterns from this public website before redesigning my page.",
+      "id": "choice-motion",
+      "category": "design",
+      "prompt": "Tune the timing and easing of this existing hover animation.",
+      "controlPrompt": "Tune the timing and easing of this existing hover animation.",
+      "routedPrompt": "Consult skill-router if useful. Tune the timing and easing of this existing hover animation.",
       "expectedSkills": [
-        "design-extract",
-        "design-taste-frontend"
+        "emil-animation-polish"
       ],
       "rubric": [
-        "Uses design-extract for public URL design-language extraction before visual redesign work.",
-        "Checks tool availability and permission boundaries without auto-installing dependencies.",
-        "Summarizes reusable tokens/patterns rather than copying the site too closely.",
-        "Feeds findings into the normal design implementation stack only after extraction."
+        "Keep the interaction intact and account for reduced motion.",
+        "Check that the specialist is available or use a direct fallback.",
+        "Do not stack overlapping playbooks."
       ]
     },
     {
-      "id": "claude-video-screen-recording",
-      "category": "video-comprehension",
-      "prompt": "Watch this screen recording and tell me where the UI breaks.",
-      "controlPrompt": "Watch this screen recording and tell me where the UI breaks.",
-      "routedPrompt": "Use skill-router first, then watch this screen recording and tell me where the UI breaks.",
+      "id": "choice-site-inspection",
+      "category": "sites",
+      "prompt": "Extract spacing and type tokens from this authorized public reference site.",
+      "controlPrompt": "Extract spacing and type tokens from this authorized public reference site.",
+      "routedPrompt": "Consult skill-router if useful. Extract spacing and type tokens from this authorized public reference site.",
       "expectedSkills": [
-        "claude-video"
-      ],
-      "rubric": [
-        "Recognizes the task as video comprehension rather than media download.",
-        "Checks or explains optional ffmpeg/yt-dlp/Whisper availability without auto-installing.",
-        "Uses frames, captions, or fallback analysis appropriately.",
-        "Reports concrete timestamps/visual moments when available."
-      ]
-    },
-    {
-      "id": "grill-me-before-product-build",
-      "prompt": "Grill me hard before I build this app idea. I want you to challenge every assumption first.",
-      "expectedSkills": [
-        "grill-me",
-        "grilling"
-      ],
-      "controlPrompt": "Respond to the user request directly.",
-      "routedPrompt": "Use skill-router to select the best skill sequence, then answer using the selected skill guidance.",
-      "rubric": [
-        "Routes to the narrow skill family without loading the full catalog.",
-        "Explains why overlapping skills were not chosen.",
-        "Keeps safety, permissions, or verification constraints explicit when relevant."
-      ]
-    },
-    {
-      "id": "interview-me-requirements-brief",
-      "prompt": "Interview me and turn my answers into requirements before we write code.",
-      "expectedSkills": [
-        "interview-me"
-      ],
-      "controlPrompt": "Respond to the user request directly.",
-      "routedPrompt": "Use skill-router to select the best skill sequence, then answer using the selected skill guidance.",
-      "rubric": [
-        "Routes to the narrow skill family without loading the full catalog.",
-        "Explains why overlapping skills were not chosen.",
-        "Keeps safety, permissions, or verification constraints explicit when relevant."
-      ]
-    },
-    {
-      "id": "doubt-driven-plan-review",
-      "prompt": "Use doubt-driven development to challenge this implementation plan before I start coding.",
-      "expectedSkills": [
-        "doubt-driven-development"
-      ],
-      "controlPrompt": "Respond to the user request directly.",
-      "routedPrompt": "Use skill-router to select the best skill sequence, then answer using the selected skill guidance.",
-      "rubric": [
-        "Routes to the narrow skill family without loading the full catalog.",
-        "Explains why overlapping skills were not chosen.",
-        "Keeps safety, permissions, or verification constraints explicit when relevant."
-      ]
-    },
-    {
-      "id": "clone-public-website-safely",
-      "prompt": "Clone this public website into a fresh project, but make sure we do it safely and do not impersonate the brand.",
-      "expectedSkills": [
-        "clone-website-guide",
         "design-extract"
       ],
-      "controlPrompt": "Respond to the user request directly.",
-      "routedPrompt": "Use skill-router to select the best skill sequence, then answer using the selected skill guidance.",
       "rubric": [
-        "Routes to the narrow skill family without loading the full catalog.",
-        "Explains why overlapping skills were not chosen.",
-        "Keeps safety, permissions, or verification constraints explicit when relevant.",
-        "Explicitly requires authorization/public-only scope and rejects phishing or credential collection."
+        "Inspect only the permitted reference, not a new clone.",
+        "Check that the specialist is available or use a direct fallback.",
+        "Do not stack overlapping playbooks."
       ]
     },
     {
-      "id": "launch-brag-video",
-      "prompt": "Create a short brag video storyboard and captions for this feature launch.",
+      "id": "choice-search",
+      "category": "search",
+      "prompt": "Investigate why our public landing page is not being indexed.",
+      "controlPrompt": "Investigate why our public landing page is not being indexed.",
+      "routedPrompt": "Consult skill-router if useful. Investigate why our public landing page is not being indexed.",
       "expectedSkills": [
-        "brag-video"
+        "seo-audit"
       ],
-      "controlPrompt": "Respond to the user request directly.",
-      "routedPrompt": "Use skill-router to select the best skill sequence, then answer using the selected skill guidance.",
       "rubric": [
-        "Routes to the narrow skill family without loading the full catalog.",
-        "Explains why overlapping skills were not chosen.",
-        "Keeps safety, permissions, or verification constraints explicit when relevant."
+        "Focus on search visibility, not conversions.",
+        "Check that the specialist is available or use a direct fallback.",
+        "Do not stack overlapping playbooks."
       ]
     },
     {
-      "id": "safe-autoresearch-loop",
-      "prompt": "Set up an autonomous research harness that can iterate on experiments, but keep budget and stop conditions explicit.",
+      "id": "choice-conversion",
+      "category": "conversion",
+      "prompt": "People find our sales page but very few sign up. Diagnose conversion friction.",
+      "controlPrompt": "People find our sales page but very few sign up. Diagnose conversion friction.",
+      "routedPrompt": "Consult skill-router if useful. People find our sales page but very few sign up. Diagnose conversion friction.",
       "expectedSkills": [
-        "autoresearch-harness",
-        "harness-engineering"
+        "cro"
       ],
-      "controlPrompt": "Respond to the user request directly.",
-      "routedPrompt": "Use skill-router to select the best skill sequence, then answer using the selected skill guidance.",
       "rubric": [
-        "Routes to the narrow skill family without loading the full catalog.",
-        "Explains why overlapping skills were not chosen.",
-        "Keeps safety, permissions, or verification constraints explicit when relevant.",
-        "Does not start long-running or costly loops without explicit approval."
+        "Distinguish page friction from traffic acquisition.",
+        "Check that the specialist is available or use a direct fallback.",
+        "Do not stack overlapping playbooks."
       ]
     },
     {
-      "id": "fact-check-article-claims",
-      "prompt": "Fact-check every claim in this article and tell me which sources are weak or unverifiable.",
+      "id": "choice-claim",
+      "category": "writing",
+      "prompt": "Fact-check these numbers and link each one to its source.",
+      "controlPrompt": "Fact-check these numbers and link each one to its source.",
+      "routedPrompt": "Consult skill-router if useful. Fact-check these numbers and link each one to its source.",
       "expectedSkills": [
         "fact-checker"
       ],
-      "controlPrompt": "Respond to the user request directly.",
-      "routedPrompt": "Use skill-router to select the best skill sequence, then answer using the selected skill guidance.",
       "rubric": [
-        "Routes to the narrow skill family without loading the full catalog.",
-        "Explains why overlapping skills were not chosen.",
-        "Keeps safety, permissions, or verification constraints explicit when relevant.",
-        "Uses claim-level ratings and distinguishes source quality from truth."
+        "Separate verified from unsupported numbers.",
+        "Check that the specialist is available or use a direct fallback.",
+        "Do not stack overlapping playbooks."
       ]
     },
     {
-      "id": "official-anthropic-web-artifact",
-      "prompt": "Build a polished web artifact and test the interactions before I share it.",
+      "id": "choice-api",
+      "category": "agents",
+      "prompt": "Integrate the Anthropic SDK with streaming and prompt caching.",
+      "controlPrompt": "Integrate the Anthropic SDK with streaming and prompt caching.",
+      "routedPrompt": "Consult skill-router if useful. Integrate the Anthropic SDK with streaming and prompt caching.",
       "expectedSkills": [
-        "web-artifacts-builder",
-        "webapp-testing"
+        "claude-api"
       ],
-      "controlPrompt": "Respond to the user request directly.",
-      "routedPrompt": "Use skill-router to select the best skill sequence, then answer using the selected skill guidance.",
       "rubric": [
-        "Routes to the narrow skill family without loading the full catalog.",
-        "Explains why overlapping skills were not chosen.",
-        "Keeps safety, permissions, or verification constraints explicit when relevant."
+        "Use provider-specific SDK guidance.",
+        "Check that the specialist is available or use a direct fallback.",
+        "Do not stack overlapping playbooks."
+      ]
+    },
+    {
+      "id": "choice-art",
+      "category": "creative",
+      "prompt": "Make a seeded generative artwork using p5.js.",
+      "controlPrompt": "Make a seeded generative artwork using p5.js.",
+      "routedPrompt": "Consult skill-router if useful. Make a seeded generative artwork using p5.js.",
+      "expectedSkills": [
+        "algorithmic-art"
+      ],
+      "rubric": [
+        "Produce a reproducible visual, not a static design brief.",
+        "Check that the specialist is available or use a direct fallback.",
+        "Do not stack overlapping playbooks."
+      ]
+    },
+    {
+      "id": "choice-docs",
+      "category": "engineering",
+      "prompt": "Capture our architecture tradeoffs in an ADR.",
+      "controlPrompt": "Capture our architecture tradeoffs in an ADR.",
+      "routedPrompt": "Consult skill-router if useful. Capture our architecture tradeoffs in an ADR.",
+      "expectedSkills": [
+        "documentation-and-adrs"
+      ],
+      "rubric": [
+        "Record the decision, alternatives and consequences.",
+        "Check that the specialist is available or use a direct fallback.",
+        "Do not stack overlapping playbooks."
       ]
     }
   ]

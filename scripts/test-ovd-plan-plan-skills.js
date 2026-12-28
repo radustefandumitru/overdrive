@@ -329,12 +329,15 @@ proposed_tree:
   cleanup(tmpRoot);
 }
 {
-  // catalog-empty: helper returns fail-fast per r3 §11.6.
+  // catalog-empty: resumed plans can skip skill selection.
   const { projectDir, tmpRoot } = makeTempProject('build-catalog-empty');
   writePlan(projectDir, fixtureWithPendingLeaves());
-  // No skills/skill-router/references/catalog.md → helper returns catalog-empty.
-  const r = buildPlanSkillsTurn(projectDir);
-  check('build: catalog-empty envelope from helper', r.ok === false && r.reason === 'catalog-empty');
+  const normal = buildPlanSkillsTurn(projectDir);
+  check('build: ordinary user project can find the shipped directory', normal.ok && normal.prompt.includes('catalog.md'));
+  const r = buildPlanSkillsTurn(projectDir, { catalogRoot: projectDir });
+  check('build: catalog optional', r.ok && r.expectedPayload.kind === 'skip-all');
+  const resumed = applyPlanSkillsTurn(projectDir, { kind: 'skip-all' });
+  check('resume saved plan without catalog', resumed.ok && resumed.stage === 'verify');
   check('build: catalog-empty text mentions catalog', /catalog/i.test(r.text));
   cleanup(tmpRoot);
 }
@@ -357,6 +360,7 @@ proposed_tree:
   check('build: happy remaining_leaf_ids in tree order', r.remaining_leaf_ids[0] === 'I.1' && r.remaining_leaf_ids[1] === 'II.1');
   check('build: happy prompt non-empty', typeof r.prompt === 'string' && r.prompt.length > 100);
   check('build: happy prompt references catalog', /catalog/i.test(r.prompt));
+  check('build: project stub cannot replace shipped directory', r.prompt.includes('conversion') && !r.prompt.includes('tasteful UI'));
   check('build: happy text mentions Stage 5.5', /Stage 5\.5|RESOLVE SKILLS/.test(r.text));
   check('build: happy text shows leaf id', r.text.includes('I.1'));
   check('build: happy text shows phase id', r.text.includes('phase I'));
@@ -515,7 +519,7 @@ proposed_tree:
   const { projectDir, tmpRoot } = makeTempProject('apply-catalog-empty');
   writePlan(projectDir, fixtureWithPendingLeaves());
   // No catalog written.
-  const r = applyPlanSkillsTurn(projectDir, { leaf_id: 'I.1', host_agent_response: '{"skills":["frontend-design"],"confidence":"high","rationale":"x","considered":[]}' });
+  const r = applyPlanSkillsTurn(projectDir, { leaf_id: 'I.1', host_agent_response: '{"skills":["frontend-design"],"confidence":"high","rationale":"x","considered":[]}' }, { catalogRoot: projectDir });
   check('apply catalog-empty envelope', r.ok === false && r.reason === 'catalog-empty');
   // Leaf must not have been mutated.
   const persisted = readDeliberationState(projectDir);
@@ -666,7 +670,7 @@ console.log('unknown skills → inbox');
   applyPlanSkillsTurn(projectDir, {
     leaf_id: 'I.1',
     host_agent_response: '{"skills":["frontend-design","taste"],"confidence":"high","rationale":"r","considered":[]}'
-  }, { now: FIXED_NOW });
+  }, { now: FIXED_NOW, catalogRoot: projectDir });
   const md = readPlan(projectDir);
   check('inbox: no header for all-known skills', !md.includes(INBOX_HEADER_UNKNOWN));
   cleanup(tmpRoot);

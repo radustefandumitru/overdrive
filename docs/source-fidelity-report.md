@@ -1,8 +1,8 @@
 # Overdrive Source Fidelity Report
 
-Generated: 2026-07-08T20:32:11.552Z
+Generated: 2026-12-28T00:36:09.564Z
 
-This report clones pinned upstream sources and compares included skill folders with the Overdrive-installed output after safety transforms. It is a maintainer audit aid, not a runtime dependency.
+This report clones pinned upstream sources and compares included skill folders with the Overdrive-installed output after safety transforms. Setup matches flag text for review, not actual execution. This does not audit downstream dependencies or certify third-party code.
 
 ## taste-skill
 
@@ -934,7 +934,7 @@ This report clones pinned upstream sources and compares included skill folders w
 - Include path: `skills/defuddle`
 - Transform(s): overdrive-defuddle-safe
 - Copied file count: 1
-- Modified file(s): none
+- Modified file(s): `SKILL.md`
 - Added file(s): none
 - Omitted file count: 0
 - Install/setup string hits: none
@@ -955,7 +955,7 @@ This report clones pinned upstream sources and compares included skill folders w
 - Modified file(s): none
 - Added file(s): none
 - Omitted file count: 0
-- Install/setup string hits: `SKILL.md: npx`; `SKILL.md: AskUserQuestion`; `assets/aging-portrait.jpeg: npX, Npx, nPX`; `assets/claude-code-rap.mp3: Npx`; `assets/dog-as-human.png: npx`; `assets/dog-original.jpeg: Npx, npx`; `assets/swimmom-mockup.jpeg: npX, nPx, npx, nPX, NpX`; `scripts/lib/quality_nudge.py: pip install`; `scripts/lib/quality_nudge.py: brew install`; `scripts/lib/setup_wizard.py: brew install`; `scripts/lib/ui.py: brew install`; `scripts/lib/xurl_x.py: npm install -g`
+- Install/setup string hits: `SKILL.md: npx`; `SKILL.md: AskUserQuestion`; `scripts/lib/quality_nudge.py: pip install`; `scripts/lib/quality_nudge.py: brew install`; `scripts/lib/setup_wizard.py: brew install`; `scripts/lib/ui.py: brew install`; `scripts/lib/xurl_x.py: npm install -g`
 
 ## app-onboarding-questionnaire
 
@@ -1093,10 +1093,10 @@ This report clones pinned upstream sources and compares included skill folders w
 - Source: graphify
 - Include path: `skills/graphify`
 - Transform(s): agentic-graphify-safe
-- Copied file count: 1
+- Copied file count: 0
 - Modified file(s): none
-- Added file(s): none
-- Omitted file count: 0
+- Added file(s): `SKILL.md`
+- Omitted file count: 1
 - Install/setup string hits: none
 
 ## claude-video
@@ -1112,9 +1112,9 @@ This report clones pinned upstream sources and compares included skill folders w
 - Include path: `.`
 - Transform(s): agentic-claude-video-safe
 - Copied file count: 11
-- Modified file(s): none
+- Modified file(s): `SKILL.md`, `scripts/setup.py`
 - Added file(s): none
-- Omitted file count: 1
+- Omitted file count: 9
 - Install/setup string hits: `SKILL.md: brew install`; `SKILL.md: winget install`; `scripts/download.py: brew install`; `scripts/frames.py: brew install`; `scripts/setup.py: brew install`; `scripts/setup.py: winget install`; `scripts/whisper.py: pip install`; `scripts/whisper.py: brew install`
 
 ## humanizer
@@ -1130,7 +1130,7 @@ This report clones pinned upstream sources and compares included skill folders w
 - Include path: `.`
 - Transform(s): agentic-humanizer-ethics
 - Copied file count: 4
-- Modified file(s): none
+- Modified file(s): `SKILL.md`
 - Added file(s): none
 - Omitted file count: 0
 - Install/setup string hits: `SKILL.md: AskUserQuestion`
@@ -1159,17 +1159,6 @@ This report clones pinned upstream sources and compares included skill folders w
 - Ref: 9d2f1ae187231d8199c64b5b762e1bdf2244733d
 - Tracking ref: main
 - License: not detected
-
-### brand-guidelines
-
-- Source: anthropic-example-skills
-- Include path: `skills/brand-guidelines`
-- Transform(s): none
-- Copied file count: 2
-- Modified file(s): none
-- Added file(s): none
-- Omitted file count: 0
-- Install/setup string hits: none
 
 ### doc-coauthoring
 
@@ -1230,9 +1219,9 @@ This report clones pinned upstream sources and compares included skill folders w
 
 - Source: anthropic-example-skills
 - Include path: `skills/claude-api`
-- Transform(s): none
+- Transform(s): overdrive-claude-api-description
 - Copied file count: 66
-- Modified file(s): none
+- Modified file(s): `SKILL.md`
 - Added file(s): none
 - Omitted file count: 0
 - Install/setup string hits: `SKILL.md: AskUserQuestion`; `python/claude-api/README.md: pip install`; `python/claude-api/tool-use.md: pip install`; `python/managed-agents/README.md: pip install`; `shared/anthropic-cli.md: brew install`; `shared/claude-platform-on-aws.md: pip install`; `shared/tool-use-concepts.md: pip install`
@@ -1254,7 +1243,7 @@ This report clones pinned upstream sources and compares included skill folders w
 - Include path: `skills/web-artifacts-builder`
 - Transform(s): overdrive-web-artifacts-safe
 - Copied file count: 5
-- Modified file(s): none
+- Modified file(s): `SKILL.md`, `scripts/init-artifact.sh`
 - Added file(s): none
 - Omitted file count: 0
 - Install/setup string hits: none
@@ -1330,7 +1319,7 @@ This report clones pinned upstream sources and compares included skill folders w
 - Include path: `artifacts-builder`
 - Transform(s): overdrive-web-artifacts-safe
 - Copied file count: 5
-- Modified file(s): none
+- Modified file(s): `SKILL.md`, `scripts/init-artifact.sh`
 - Added file(s): none
 - Omitted file count: 0
 - Install/setup string hits: none
@@ -1667,4 +1656,3 @@ This report clones pinned upstream sources and compares included skill folders w
 - Added file(s): none
 - Omitted file count: 0
 - Install/setup string hits: none
-

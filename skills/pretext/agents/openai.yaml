@@ -1,5 +1,5 @@
 name: pretext
-description: Use for advanced web text measurement and layout with @chenglou/pretext: virtualized variable-height text rows, shrinkwrapped chat bubbles, responsive multiline text, auto-growing textareas, label overflow checks, Canvas/SVG/WebGL text, and avoiding DOM reflow. This is text-layout engineering/performance, not visual design polish.
+description: "Use for advanced web text measurement and layout with @chenglou/pretext: virtualized variable-height text rows, shrinkwrapped chat bubbles, responsive multiline text, auto-growing textareas, label overflow checks, Canvas/SVG/WebGL text, and avoiding DOM reflow. This is text-layout engineering/performance, not visual design polish."
 metadata:
   source: local
   agenticSupercharge: true

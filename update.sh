@@ -14,7 +14,7 @@ Default:
     3. Runs verify.sh.
 
 Options:
-  --all-skills                 Refresh all matching skills from verified pinned sources using backup-and-replace.
+  --all-skills                 Refresh all managed selections per target, without adding new skills.
   --managed-only               Default. Update only Overdrive-managed skills.
   --skills name1,name2         Refresh only the comma-separated skill names.
   --skip-skills name1,name2    Refresh all except the comma-separated skill names.
@@ -124,7 +124,7 @@ fi
 
 if [[ "$SKIP_SKILLS" -eq 0 ]]; then
   if [[ "$ALL_SKILLS" -eq 1 ]]; then
-    echo "Updating all matching skills from verified pinned sources with timestamped backups..."
+    echo "Updating each target's existing managed selection..."
     OVERDRIVE_KIT_DIR="$KIT_DIR" node "$KIT_DIR/bin/overdrive.js" update-skills --all-skills ${SKILL_ARGS[@]+"${SKILL_ARGS[@]}"}
   else
     echo "Updating Overdrive-managed skills from verified pinned sources..."

@@ -4,6 +4,7 @@
 const path = require('path');
 
 const {
+  loadCatalogEntries,
   loadCatalogSkills,
   buildRoutingPrompt,
   parseRoutingResponse,
@@ -48,11 +49,19 @@ console.log('ovd-plan skill-router helper tests');
 // --- loadCatalogSkills returns known skills from real catalog ---
 {
   const skills = loadCatalogSkills(REPO_ROOT);
-  check('catalog: returns >= 30 skills', skills.length >= 30, `got ${skills.length}`);
-  check('catalog: includes planning-first', skills.includes('planning-first'));
-  check('catalog: includes design-taste-frontend', skills.includes('design-taste-frontend'));
+  const entries = loadCatalogEntries(REPO_ROOT);
+  check('catalog: a clear task for each skill', entries.length === skills.length && entries.every(row => row.description && row.group));
+  check('catalog: returns 159 distinct skills', skills.length === 159, `got ${skills.length}`);
+  check('catalog: includes chrome-extensions', skills.includes('chrome-extensions'));
+  check('catalog: includes webapp-testing', skills.includes('webapp-testing'));
   check('catalog: includes security-review', skills.includes('security-review'));
   check('catalog: includes skill-router itself', skills.includes('skill-router'));
+}
+
+{
+  const prior = resolvePriorSet({ repoRoot: REPO_ROOT, leafDescription: 'Improve checkout' });
+  check('large catalog: points to task sections without dumping names', prior.prompt.includes('catalog.md') && prior.prompt.includes('conversion') && !prior.prompt.includes('lead-research-assistant'));
+  check('catalog is not evidence of installation', prior.prompt.includes('not proof of installation'));
 }
 
 // --- buildRoutingPrompt produces a valid-shape prompt ---
@@ -62,11 +71,11 @@ console.log('ovd-plan skill-router helper tests');
     leafScope: { in: ['src/grid/'], out: [], read_only: ['src/types/'] },
     leafSuccessCriteria: ['Grid responsive at 768/1024px'],
     codebaseContext: null,
-    knownSkills: ['planning-first', 'design-taste-frontend']
+    knownSkills: ['chrome-extensions', 'webapp-testing']
   });
   check('prompt: contains leaf description', prompt.includes('Design the widget grid layout'));
-  check('prompt: lists skills', prompt.includes('- planning-first'));
-  check('prompt: lists skills', prompt.includes('- design-taste-frontend'));
+  check('prompt: lists skills', prompt.includes('- chrome-extensions'));
+  check('prompt: lists skills', prompt.includes('- webapp-testing'));
   check('prompt: contains scope.in', prompt.includes('src/grid/'));
   check('prompt: contains success criteria', prompt.includes('Grid responsive'));
   check('prompt: contains confidence semantics', prompt.includes('Confidence semantics:'));
@@ -81,7 +90,7 @@ console.log('ovd-plan skill-router helper tests');
   const text =
     'Some prose explanation here.\n' +
     'A bit more.\n' +
-    '{"skills":["design-taste-frontend","impeccable"],"confidence":"high","rationale":"r","considered":[]}';
+    '{"skills":["webapp-testing","impeccable"],"confidence":"high","rationale":"r","considered":[]}';
   const parsed = parseRoutingResponse(text);
   check('parse last-line: skills array', Array.isArray(parsed.skills));
   check('parse last-line: confidence', parsed.confidence === 'high');
@@ -91,9 +100,9 @@ console.log('ovd-plan skill-router helper tests');
 // --- parseRoutingResponse: fenced JSON block ---
 {
   const text =
-    'Prose...\n```json\n{"skills":["planning-first"],"confidence":"medium"}\n```\nTrailing prose.';
+    'Prose...\n```json\n{"skills":["chrome-extensions"],"confidence":"medium"}\n```\nTrailing prose.';
   const parsed = parseRoutingResponse(text);
-  check('parse fenced: skills', parsed.skills[0] === 'planning-first');
+  check('parse fenced: skills', parsed.skills[0] === 'chrome-extensions');
   check('parse fenced: confidence', parsed.confidence === 'medium');
 }
 
@@ -106,14 +115,14 @@ expectThrow('parse: non-string throws', () => parseRoutingResponse(null));
 {
   const result = validateRoutingResponse(
     {
-      skills: ['planning-first'],
+      skills: ['chrome-extensions'],
       confidence: 'high',
       rationale: 'why',
       considered: ['react-doctor']
     },
-    ['planning-first', 'react-doctor']
+    ['chrome-extensions', 'react-doctor']
   );
-  check('validate: valid passes', result.skills[0] === 'planning-first');
+  check('validate: valid passes', result.skills[0] === 'chrome-extensions');
   check('validate: unknown_skills is empty', result.unknown_skills.length === 0);
 }
 
@@ -121,13 +130,13 @@ expectThrow('parse: non-string throws', () => parseRoutingResponse(null));
 {
   const result = validateRoutingResponse(
     {
-      skills: ['planning-first', 'nonexistent-skill'],
+      skills: ['chrome-extensions', 'nonexistent-skill'],
       confidence: 'medium'
     },
-    ['planning-first']
+    ['chrome-extensions']
   );
   check('validate: unknown captured', result.unknown_skills.includes('nonexistent-skill'));
-  check('validate: known skill kept', result.skills.includes('planning-first'));
+  check('validate: known skill kept', result.skills.includes('chrome-extensions'));
 }
 
 // --- validateRoutingResponse: invalid confidence throws ---
@@ -178,7 +187,7 @@ const reps = [
       leafSuccessCriteria: ['Renders at 768/1024/1440px', 'Three widget sizes']
     },
     answer:
-      '{"skills":["design-taste-frontend","impeccable"],"confidence":"high","rationale":"UI design with clear spec","considered":["emil-design-eng"]}'
+      '{"skills":["webapp-testing"],"confidence":"high","rationale":"Local viewport checks","considered":[]}'
   },
   {
     label: 'Security leaf',
@@ -188,7 +197,7 @@ const reps = [
       leafSuccessCriteria: ['No CSRF', 'No XSS', 'Secrets not in storage']
     },
     answer:
-      '{"skills":["security-review"],"confidence":"high","rationale":"security audit","considered":["what-should-i-consider"]}'
+      '{"skills":["security-review"],"confidence":"high","rationale":"security audit","considered":[]}'
   },
   {
     label: 'Performance leaf',
@@ -198,7 +207,7 @@ const reps = [
       leafSuccessCriteria: ['No layout thrash', '60fps scroll']
     },
     answer:
-      '{"skills":["pretext","modern-web-guidance"],"confidence":"medium","rationale":"layout perf","considered":["react-doctor"]}'
+      '{"skills":["pretext"],"confidence":"medium","rationale":"layout perf","considered":[]}'
   },
   {
     label: 'Research leaf',
@@ -208,7 +217,7 @@ const reps = [
       leafSuccessCriteria: ['3+ sources', 'Last 30 days only']
     },
     answer:
-      '{"skills":["last30days","reddit-research"],"confidence":"high","rationale":"community research","considered":[]}'
+      '{"skills":[],"confidence":"high","rationale":"community research","considered":[]}'
   },
   {
     label: 'Sketch leaf',
@@ -218,14 +227,14 @@ const reps = [
       leafSuccessCriteria: ['HTML mockup file', 'Three-section layout']
     },
     answer:
-      '{"skills":["design-taste-frontend"],"confidence":"low","rationale":"early sketch, exploratory","considered":["impeccable"]}'
+      '{"skills":[],"confidence":"low","rationale":"early sketch, exploratory","considered":["impeccable"]}'
   }
 ];
 
 for (const rep of reps) {
   const result = resolvePriorSet({ ...rep.input, repoRoot: REPO_ROOT }, { hostAgentAnswer: rep.answer });
   check(`resolve ${rep.label}: ok=true`, result.ok === true);
-  check(`resolve ${rep.label}: skills non-empty`, result.skills.length > 0);
+  check(`resolve ${rep.label}: honors the selection, including none`, JSON.stringify(result.skills) === JSON.stringify(JSON.parse(rep.answer).skills));
   check(
     `resolve ${rep.label}: confidence valid`,
     ['high', 'medium', 'low'].includes(result.confidence)

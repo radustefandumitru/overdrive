@@ -60,7 +60,7 @@ function setupStrings(dir) {
   const hits = [];
   for (const rel of walk(dir)) {
     const text = readSafe(path.join(dir, rel));
-    if (!text) continue;
+    if (!text || text.includes('\0')) continue;
     for (const pattern of patterns) {
       const matches = text.match(pattern);
       if (matches) hits.push(`${rel}: ${[...new Set(matches)].join(', ')}`);
@@ -76,19 +76,22 @@ function compareFiles(originalDir, installedDir) {
   const added = [...installed].filter((rel) => !original.has(rel));
   const omitted = [...original].filter((rel) => !installed.has(rel));
   const modified = copied.filter((rel) => {
-    const before = readSafe(path.join(originalDir, rel));
-    const after = readSafe(path.join(installedDir, rel));
-    return before !== after;
+    const before = fs.readFileSync(path.join(originalDir, rel));
+    const after = fs.readFileSync(path.join(installedDir, rel));
+    return !before.equals(after);
   });
   return { copied: copied.length, added, omitted, modified };
 }
 
 function reportForInclude(source, include, checkout, tempHome) {
   const originalDir = path.resolve(checkout, include.from);
+  // Some transforms edit their input. Leave the checkout untouched for comparison.
+  const prepared = path.join(tempHome, 'source');
+  fs.cpSync(originalDir, prepared, { recursive: true, filter: file => path.basename(file) !== '.git' && !fs.lstatSync(file).isSymbolicLink() });
   const targetRoot = path.join(tempHome, 'skills');
   const ctx = installer.createContext({ dryRun: false, allowUpstreamDrift: false, conflict: 'preserve' }, { HOME: tempHome, OVERDRIVE_KIT_DIR: root });
   const plan = { skillTargets: [{ key: 'fidelity', label: 'Fidelity', scope: 'local', skillRootAbs: targetRoot }], instructions: [] };
-  installer.copySkill(ctx, { dryRun: false, conflict: 'preserve' }, plan, originalDir, include.to, source.id, include.from, {
+  installer.copySkill(ctx, { dryRun: false, conflict: 'preserve' }, plan, prepared, include.to, source.id, include.from, {
     repo: source.repo,
     ref: source.ref,
     trackingRef: source.trackingRef || null,
@@ -122,7 +125,7 @@ try {
     '',
     `Generated: ${new Date().toISOString()}`,
     '',
-    'This report clones pinned upstream sources and compares included skill folders with the Overdrive-installed output after safety transforms. It is a maintainer audit aid, not a runtime dependency.',
+    'This report clones pinned upstream sources and compares included skill folders with the Overdrive-installed output after safety transforms. Setup matches flag text for review, not actual execution. This does not audit downstream dependencies or certify third-party code.',
     ''
   ];
   for (const source of manifest.sources || []) {

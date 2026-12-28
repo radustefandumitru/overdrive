@@ -13,6 +13,6 @@ Then act on the output. Bare `/ovd-go` orients on the active step and presents a
 
 Steps never auto-mark `done` — explicit user approval (`approved`, `ship`, `done`, `next`) closes a step. Iteration is the default.
 
-**Intent routing (r3 §3.4):** This is an explicit `/ovd-...` command — run it as typed; do **not** re-classify. When the user sends a *free-form* message instead (no leading `/ovd-`), classify it first with `overdrive plan intent "<message>" --project-dir "$PWD"`, then follow the routing decision (announce + execute, a numbered options prompt, or a clarifying question). Explicit commands always bypass classification. If the user corrects a route you announced ("that's not what I meant"), log it: `overdrive plan intent --entries-json '{"action":"correction","original_message":"...","classified_as":"...","corrected_to":"..."}'` (r3 §3.5).
+Run only the requested command. Do not classify future messages, load a skill or log a correction automatically. For review, pass the actual user reply. Never infer approval from a request to continue.
 
 If the command is unavailable, explain that the full Overdrive CLI needs to be installed first.

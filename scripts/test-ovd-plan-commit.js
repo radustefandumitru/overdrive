@@ -40,7 +40,8 @@ function mockGit(opts = {}) {
   const fn = (args) => {
     calls.push(args);
     if (opts.failOn && args[0] === opts.failOn) return { ok: false, code: 1, stdout: '', stderr: `${opts.failOn} failed` };
-    return { ok: true, code: 0, stdout: opts.stdout || '', stderr: '' };
+    const stdout = args[0] === 'status' ? (opts.stdout ?? '?? a.txt\n') : '';
+    return { ok: true, code: 0, stdout, stderr: '' };
   };
   fn.calls = calls;
   return fn;
@@ -58,11 +59,11 @@ function mockGit(opts = {}) {
 // --- PLAN ---------------------------------------------------------------
 (function () {
   const root = tmp();
-  const res = buildCommitPlan(root, { summary: 'did stuff', files: ['OVERDRIVE.md', '.overdrive/handoffs/x.md'] });
+  const res = buildCommitPlan(root, { summary: 'did stuff', files: ['OVERDRIVE.md', 'README.md'] });
   check('plan ok', res.ok === true);
   check('plan mode', res.mode === 'plan');
   check('plan shows message', res.message === 'ovd-plan: checkpoint — did stuff', res.message);
-  check('plan lists files', /OVERDRIVE\.md/.test(res.text) && /handoffs\/x\.md/.test(res.text));
+  check('plan lists files', /OVERDRIVE\.md/.test(res.text) && /README\.md/.test(res.text));
   check('plan numbered options', /\(1\)/.test(res.text) && /\(2\)/.test(res.text) && /\(3\)/.test(res.text));
   check('plan option 1 is commit', /\(1\)[^\n]*commit/i.test(res.text));
   check('plan option 2 amend', /\(2\)[^\n]*amend/i.test(res.text));
@@ -93,11 +94,23 @@ function mockGit(opts = {}) {
   check('git commit called', git.calls.some((c) => c[0] === 'commit'));
   const commitCall = git.calls.find((c) => c[0] === 'commit');
   check('commit uses -m', commitCall.includes('-m'));
+  check('commit is limited to approved files', commitCall.slice(-4).join(' ') === '--only -- a.txt b.txt');
   check('commit message present', commitCall.includes('ovd-plan: checkpoint — real commit'));
   const allArgs = git.calls.flat();
   check('NEVER --no-verify', !allArgs.includes('--no-verify'));
   check('NEVER --no-gpg-sign', !allArgs.includes('--no-gpg-sign'));
   check('result reports message', res.message === 'ovd-plan: checkpoint — real commit');
+  cleanup(root);
+})();
+
+(function () {
+  const root = tmp();
+  const clean = mockGit({ stdout: '' });
+  const noop = applyCommit(root, { files: ['OVERDRIVE.md'], confirm: true, runGit: clean });
+  check('clean path skips commit', noop.ok && noop.mode === 'commit-noop' && clean.calls.length === 1);
+  const failed = mockGit({ failOn: 'status' });
+  const result = applyCommit(root, { files: ['OVERDRIVE.md'], confirm: true, runGit: failed });
+  check('status error is not a clean path', !result.ok && result.reason === 'git-status-failed' && failed.calls.length === 1);
   cleanup(root);
 })();
 
