@@ -200,14 +200,12 @@ check('package exposes analyze routes script', /analyze-routes\.js/.test(pkg.scr
 check('analyze-routes script exists', exists('scripts/analyze-routes.js'));
 check('no obsolete CLI wrapper exists', !exists(`bin/${retiredHyphenBrand}.js`));
 check('no obsolete workflow wrapper exists', !exists(`lib/${['as', 'workflow.js'].join('-')}`));
-for (const asset of [
+const readmeAssets = [
   'assets/overdrive logo.png',
   'assets/overdrive-flow-diagram@2x.png',
   'assets/overdrive-system-diagram@2x.png',
   'assets/overdrive-architecture-diagram@2x.png'
-]) {
-  check(`README asset exists: ${asset}`, exists(asset));
-}
+];
 check('Claude marketplace file exists', exists('.claude-plugin/marketplace.json'));
 check('Claude plugin manifest exists', exists('plugins/overdrive/.claude-plugin/plugin.json'));
 if (exists('.claude-plugin/marketplace.json')) {
@@ -225,13 +223,19 @@ check('Claude plugin helper skill exists', exists('plugins/overdrive/skills/over
 check('Claude plugin wrapper stays thin', !exists('plugins/overdrive/skills/skill-router') && !exists('plugins/overdrive/skills/playwright-cli'));
 
 const readme = read('README.md');
+const visibleReadme = readme.replace(/<details\b[^>]*>[\s\S]*?<\/details>/gi, '');
+const intro = visibleReadme.split(/^## /m, 1)[0];
+const embeddedImages = new Set(Array.from(visibleReadme.matchAll(/!\[[^\]]*\]\((assets\/[^)]+)\)/g), m => m[1]));
+for (const asset of readmeAssets) {
+  check(`README visibly embeds ${asset}`, exists(asset) && embeddedImages.has(encodeURI(asset)));
+}
 check('README states the manifest skill count', readme.includes(`${uniqueSkills.size} skills`));
 check('README links to router evaluation docs', /docs\/evaluation\.md/.test(readme));
 check('README links to v0.6 scorecard docs', /docs\/scorecard-v0\.6\.md/.test(readme));
 check('README explains ovd-workflow', /ovd-workflow/i.test(readme) && /\.overdrive/.test(readme));
 check('README offers a preview before installing', readme.indexOf('npx -y overdrive-cli@latest --dry-run') >= 0 && readme.indexOf('npx -y overdrive-cli@latest --dry-run') < readme.indexOf('npx -y overdrive-cli@latest\n'));
 check('README includes the repository link for agent-assisted install', readme.includes('https://github.com/radustefandumitru/overdrive\n'));
-check('README includes Stefan origin/contact note', /own daily AI coding-agent setup/i.test(readme) && /@StefanDumitruX/.test(readme) && /buymeacoffee/.test(readme));
+check('README opens with Stefan’s public note and coffee link', /own daily AI coding-agent setup/i.test(intro) && intro.includes('@StefanDumitruX') && intro.includes('](https://buymeacoffee.com/stefandumitru)'));
 check('README clarifies managed vs native/plugin layers', /managed skills/i.test(readme) && /native skills, third-party plugin skills, or MCP servers/i.test(readme));
 check('README documents Cursor reserved folder boundary', /~\/\.cursor\/skills-cursor/.test(readme) && /does not touch Cursor's reserved/i.test(readme));
 check('README states no telemetry', /no telemetry/i.test(readme));
@@ -240,7 +244,6 @@ check('README documents skill subset install flags', /--skills/.test(readme) && 
 check('README states direct work is normal', readme.includes('zero required per prompt'));
 check('README mentions Liquid Glass Web', /liquid-glass-web/i.test(readme) || /Liquid Glass/i.test(readme));
 check('README explains knowledge vault', /knowledge vault/i.test(readme) && /knowledge-index\.json/.test(readme));
-check('README embeds repo-local Overdrive assets', /assets\/overdrive%20logo\.png/.test(readme) && /assets\/overdrive-flow-diagram@2x\.png/.test(readme) && /assets\/overdrive-system-diagram@2x\.png/.test(readme) && /assets\/overdrive-architecture-diagram@2x\.png/.test(readme));
 check('README documents canonical ovd aliases only', /ovd --help/.test(readme) && !readme.includes(`${retiredHyphenBrand} --help`));
 check('README exposes global guide and router in collapsible sections', /<summary>Installed global operating guide<\/summary>/.test(readme) && /<summary>Installed skill-router<\/summary>/.test(readme));
 check('README documents Claude plugin wrapper', /Claude Plugin Wrapper/.test(readme) && /\.claude-plugin\/marketplace\.json/.test(readme) && /does not bundle the catalog/.test(readme));

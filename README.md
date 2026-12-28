@@ -2,33 +2,12 @@
 
 ![Overdrive logo](assets/overdrive%20logo.png)
 
-**Plan once. Pick up where you left off, even in another coding agent.**
+**Supercharge your coding agents with a Karpathy-inspired guide, 159 skills to choose from, and a project plan you can pick up in a fresh session.**
 
 [![npm](https://img.shields.io/npm/v/overdrive-cli?color=2b3a44&label=npm)](https://www.npmjs.com/package/overdrive-cli)
 [![license](https://img.shields.io/badge/license-Apache--2.0-2b3a44)](LICENSE)
 [![node](https://img.shields.io/badge/node-%3E%3D18-2b3a44)](package.json)
 [![CI](https://github.com/radustefandumitru/overdrive/actions/workflows/ci.yml/badge.svg)](https://github.com/radustefandumitru/overdrive/actions/workflows/ci.yml)
-
-[Install](#install) · [Try it](#try-it) · [Project workflow](#project-workflow) · [Skills](#skills) · [Safety and updates](#safety-and-updates) · [Docs](#documentation) · [Credits](#credits)
-
-</div>
-
-Overdrive gives your coding agents a shared project plan and a library of specialist skills. Start a feature in Claude Code, save what you decided and tested, then ask Codex to continue from the next unfinished step.
-
-The shared plan is plain Markdown (`OVERDRIVE.md`). Private notes stay in your working directory. If a job needs a specialist, the [skill router](skills/skill-router/SKILL.md) points to the right part of a [159-skill directory](skills/skill-router/references/catalog.md). **No skill selection is required.**
-
-**macOS** · Claude Code, Codex, Cursor, Gemini CLI and Antigravity. Commands and hooks vary by agent.
-
-<details>
-<summary>A note from Stef and the people behind Overdrive</summary>
-
-> I built Overdrive over the years as my own daily AI coding-agent setup and I'm releasing it completely for free for the community to use. I've built many different websites, web-apps and mobile apps with it across Claude Code, Codex and Antigravity, including Overdrive itself: the system plans, builds, and audits its own upgrades, and it has evolved that way from the start. If you build something with it, tag me on X [@StefanDumitruX](https://x.com/StefanDumitruX), connect on [LinkedIn](https://www.linkedin.com/in/radustefandumitru/), find me on [GitHub](https://github.com/radustefandumitru), send feedback on Reddit at [u/StefanDumitru](https://www.reddit.com/user/StefanDumitru/) or open an issue/PR.
->
-> Special thanks to my friend and business partner [Eugen Bulboaca](https://www.linkedin.com/in/eugenbulboaca/) ([GitHub](https://github.com/BulboacaEugen)), who has massively helped shape Overdrive, including designing `ovd-workflow`, the project state management system.
->
-> I'm just a recent uni grad that likes coding in his spare time. If you want to buy me a coffee, you can do so [here](https://buymeacoffee.com/stefandumitru) :) - Anything is much appreciated!
->
-> - Stef
 
 [![X](https://img.shields.io/badge/X-Stefan-2b3a44?logo=x&logoColor=white)](https://x.com/StefanDumitruX)
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-Stefan-2b3a44?logo=linkedin&logoColor=white)](https://www.linkedin.com/in/radustefandumitru/)
@@ -36,7 +15,25 @@ The shared plan is plain Markdown (`OVERDRIVE.md`). Private notes stay in your w
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-Eugen-2b3a44?logo=linkedin&logoColor=white)](https://www.linkedin.com/in/eugenbulboaca/)
 [![GitHub](https://img.shields.io/badge/GitHub-Eugen-2b3a44?logo=github&logoColor=white)](https://github.com/BulboacaEugen)
 
-</details>
+[Install](#install) · [How it works](#how-it-works) · [Try it](#try-it) · [Project workflow](#project-workflow) · [Skills](#skills) · [Safety and updates](#safety-and-updates) · [Docs](#documentation) · [Credits](#credits)
+
+</div>
+
+> I built Overdrive over the years as my own daily AI coding-agent setup and I'm releasing it completely for free for the community to use. I've built many different websites, web-apps and mobile apps with it across Claude Code, Codex and Antigravity, including Overdrive itself: the system plans, builds, and audits its own upgrades, and it has evolved that way from the start. If you build something with it, tag me on X [@StefanDumitruX](https://x.com/StefanDumitruX), connect on [LinkedIn](https://www.linkedin.com/in/radustefandumitru/), find me on [GitHub](https://github.com/radustefandumitru), send feedback on Reddit at [u/StefanDumitru](https://www.reddit.com/user/StefanDumitru/) or open an issue/PR.
+>
+> Special thanks to my friend and business partner [Eugen Bulboaca](https://www.linkedin.com/in/eugenbulboaca/) ([GitHub](https://github.com/BulboacaEugen)), who has massively helped shape Overdrive, including designing `ovd-workflow`, the project state management system.
+>
+> I'm just a recent uni grad that likes coding in his spare time. If you want to buy me a coffee, you can do so [here](https://buymeacoffee.com/stefandumitru) :) - Anything is much appreciated!
+>
+> \- Stef
+
+**Overdrive** lets you start a feature in Claude Code, save what you decided and tested, then ask Codex to continue from the next unfinished step. Your plan lives in `OVERDRIVE.md`. Private notes stay in `.overdrive/` on your machine.
+
+Choose the specialist skills you want. Your agent can work directly or use the [skill router](skills/skill-router/references/catalog.md) to choose between similar tools.
+
+**macOS** · Claude Code, Codex, Cursor, Gemini CLI and Antigravity. Commands and hooks vary by agent.
+
+![Overdrive flow: prompt your agent, choose skills if needed, save the plan, review the work and resume later](assets/overdrive-flow-diagram@2x.png)
 
 ## Install
 
@@ -129,9 +126,6 @@ Save the plan and progress before switching sessions. In a fresh chat, try:
 
 In the **same checkout**, a different agent can read the saved files without seeing your previous chat. In a **fresh clone**, it sees only what you committed. Put the decisions and checks a teammate needs in the shared plan, not just in a private handoff.
 
-Example with optional routing enabled:
-
-
 ## Project workflow
 
 A **phase** groups related work, like authentication. A **step** is one outcome you can check, like rejecting a reused reset link.
@@ -173,6 +167,12 @@ If you have a v1 `.overdrive/` layout, `/ovd-workflow` detects it and offers a o
 Use `ovd go` to inspect the plan, `ovd verify --plan` to check its structure and `ovd log capture "Keep billing out of scope"` to save a note. The older `ovd status` and `ovd doctor` checks may disagree with a newly scaffolded plan. Inspect the files and back up your state before accepting a migration.
 
 </details>
+
+## How it works
+
+Your agent can answer a simple question directly. For a longer project, the plan tracks **what to do next**, the skills explain **how to do it**, and the handoff records **where you stopped**.
+
+![Overdrive system: optional skill selection, phases and steps, review, commands and private project notes](assets/overdrive-system-diagram@2x.png)
 
 ## Skills
 
@@ -249,14 +249,12 @@ In a [56-call pilot](docs/evaluation.md#pre-release-pilot) of an earlier prototy
 
 The [router benchmark](docs/evaluation.md) validates 22 fixtures, not live routing quality. The [scorecard](docs/scorecard-v0.6.md) is a template for future blind comparisons.
 
-## Under the hood
+## Architecture
+
+![Overdrive architecture: specialist skills, skill router, project plan, local project context and operating guide](assets/overdrive-architecture-diagram@2x.png)
 
 <details>
-<summary>System overview, architecture and repository layout</summary>
-
-The [earlier workflow](assets/overdrive-flow-diagram@2x.png), [system](assets/overdrive-system-diagram@2x.png) and [architecture](assets/overdrive-architecture-diagram@2x.png) diagrams refer to the old catalog. For this checkout, follow the guide below.
-
-### Repository layout
+<summary>Repository layout</summary>
 
 ```
 overdrive/
