@@ -44,27 +44,28 @@ You'll need **Node.js 18+**, **Git** and a supported coding agent.
 
 **New in [v3.0](docs/release-notes-v3.0.0.md):** a fresh install starts with the guide, router and up to four specialists. No new hooks or Git skill downloads by default. Upgrading keeps the existing selection for each agent.
 
-Preview the changes first:
+Preview the changes from the [v3.0.0 GitHub release](https://github.com/radustefandumitru/overdrive/releases/tag/v3.0.0):
 
 ```bash
-npx -y overdrive-cli@latest --dry-run
+npx -y github:radustefandumitru/overdrive#v3.0.0 -- --dry-run
 ```
 
 If the proposed changes look right, open the installer:
 
 ```bash
-npx -y overdrive-cli@latest
+npx -y github:radustefandumitru/overdrive#v3.0.0
 ```
 
 Choose a project or a machine and review which agents will change. **Preserve** skips skills you installed yourself. Restart your agent after installing. [Check what changes](#safety-and-updates).
 
 <details>
-<summary>Install from GitHub, use a local clone, or choose individual skills</summary>
+<summary>Install from npm, use a local clone, or choose individual skills</summary>
 
-Preview the current GitHub branch instead of the npm release:
+**Prefer npm?** Check `npm view overdrive-cli version` first. If it still shows 2.x, use the GitHub commands above. The v2 installer has different defaults. Once npm shows 3.x, preview the changes, then install:
 
 ```bash
-npx -y github:radustefandumitru/overdrive -- --dry-run
+npx -y overdrive-cli@latest --dry-run
+npx -y overdrive-cli@latest
 ```
 
 Or inspect the source first:
@@ -106,7 +107,7 @@ Remove `--dry-run` only after reviewing the targets. On a fresh install:
 
 A project install writes project instructions and any selected skills, not a machine-wide CLI. Use the CLI from your checkout (`node /path/to/overdrive/bin/overdrive.js`) or a global install.
 
-The npm package exposes `overdrive-cli`, `overdrive` and `ovd`. Run `ovd --help` if it's on your PATH, or use `npx -y overdrive-cli@latest --help`. The global shortcut also lives at `~/.overdrive/bin/ovd`.
+The package exposes `overdrive-cli`, `overdrive` and `ovd`. Run `ovd --help` if it's on your PATH. The global shortcut also lives at `~/.overdrive/bin/ovd`.
 
 </details>
 

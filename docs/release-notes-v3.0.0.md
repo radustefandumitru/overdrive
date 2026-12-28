@@ -12,8 +12,10 @@ Keep a project plan across agents and choose how much guidance to install. A new
 
 ## Upgrading from v2
 
+Preview this exact release from GitHub. If `npm view overdrive-cli version` still reports 2.x, `@latest` on npm will not upgrade you to v3.
+
 ```bash
-npx -y overdrive-cli@3.0.0 --scope global --tools auto --dry-run
+npx -y github:radustefandumitru/overdrive#v3.0.0 -- --scope global --tools auto --dry-run
 ```
 
 Review the targets, then repeat without `--dry-run`. Restart your agents. Back up your projects and settings before upgrading. This does not require rebuilding existing plans.
